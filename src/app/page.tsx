@@ -1,15 +1,13 @@
-import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import Stage from '@/components/Stage'
 import Section from '@/components/Section'
-import ProjectList from '@/components/ProjectList'
 import PostRows from '@/components/PostRows'
 import ContactBand from '@/components/ContactBand'
 import PageGraph from '@/components/PageGraph'
 import { getPostRows } from '@/lib/posts'
 import { pageMetadata } from '@/lib/metadata'
-import { CLIENTS, PERSON, PUBLICATIONS } from '@/lib/profile'
-import EuronetLogo from '../../public/images/logos/euronet_worldwide_logo.jpeg'
+import { PERSON, PUBLICATIONS, UPWORK } from '@/lib/profile'
 
 export const metadata = pageMetadata({
   title: 'Stefan Kudla | Software Engineer in Las Vegas',
@@ -50,16 +48,32 @@ const Home = () => (
             </span>{' '}
             <span className="heading mt-6 block">{PERSON.roles}</span>
           </h1>
-          <p className="lead !mt-3">
-            {PERSON.jobTitle} at{' '}
-            <a href={PERSON.employer.url} className="employer text-link">
-              <Image src={EuronetLogo} alt="" width={28} height={28} />
-              {PERSON.employer.name}
-            </a>
-          </p>
-          <Link href="/contact" className="button mt-8">
-            Contact me
-          </Link>
+        </div>
+        <div className="hero-facts">
+          <ul className="sheet">
+            <li>
+              <span>Based in</span>
+              Las Vegas, Nevada
+            </li>
+            <li>
+              <a href={PERSON.employer.url}>
+                <span>{PERSON.employer.name}</span>
+                {PERSON.jobTitle}
+              </a>
+            </li>
+            <li>
+              <a href={UPWORK.url}>
+                <span>Upwork</span>
+                {UPWORK.success}
+              </a>
+            </li>
+            <li>
+              <Link href="/contact" className="hero-contact">
+                Contact me
+                <ArrowRight size={20} aria-hidden="true" />
+              </Link>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -111,16 +125,31 @@ const Home = () => (
     </Stage>
 
     <Section
-      title="Projects"
+      title="Freelance work"
       aside={
         <p className="mt-3">
-          <Link href="/projects" className="text-link">
-            How they&apos;re built
-          </Link>
+          <a href={UPWORK.url} className="text-link">
+            My Upwork profile
+          </a>
         </p>
       }
     >
-      <ProjectList />
+      <dl className="stats">
+        {UPWORK.stats.map(({ figure, label }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{figure}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="quotes">
+        {UPWORK.quotes.map(quote => (
+          <figure key={quote}>
+            <blockquote>&ldquo;{quote}&rdquo;</blockquote>
+            <figcaption>Client review on Upwork</figcaption>
+          </figure>
+        ))}
+      </div>
     </Section>
 
     <Section
@@ -134,21 +163,6 @@ const Home = () => (
       }
     >
       <PostRows posts={getPostRows().slice(0, 4)} />
-    </Section>
-
-    <Section title="Clients">
-      <ul className="grid sm:grid-cols-3">
-        {CLIENTS.map(({ name, url }) => (
-          <li
-            key={name}
-            className="border-line max-sm:border-b max-sm:last:border-b-0 sm:border-r sm:last:border-r-0"
-          >
-            <a href={url} className="cell heading">
-              {name}
-            </a>
-          </li>
-        ))}
-      </ul>
     </Section>
 
     <Section id="publications" title="Publications and documentation">

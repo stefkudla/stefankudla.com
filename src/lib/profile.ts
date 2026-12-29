@@ -122,11 +122,20 @@ export const PROJECTS = [
   },
 ] as const
 
-export const CLIENTS = [
-  { name: 'Tribein', url: 'https://tribe-in.com/' },
-  { name: 'Envita Health', url: 'https://www.envitahealth.com/' },
-  { name: 'LHH', url: 'https://www.lhh.com/us/en/' },
-]
+/** From Stefan's Upwork profile on 2026-12-29. The quotes are word for word. */
+export const UPWORK = {
+  success: '100% Job Success',
+  stats: [
+    { figure: '100%', label: 'Job Success' },
+    { figure: '19', label: 'Total jobs' },
+    { figure: '648', label: 'Total hours' },
+  ],
+  quotes: [
+    'Stefan is the definition of a Rockstar, and we have already started on multiple other projects together! His communication is impeccable and his attention to detail and teamwork are second to none.',
+    'Another job well done by Stefan! Always stays on schedule and on budget, and is always willing to collaborate in a professional, effective manner.',
+  ],
+  url: 'https://www.upwork.com/freelancers/~011a7b5dbe8d97e935',
+}
 
 export const PUBLICATIONS = [
   {

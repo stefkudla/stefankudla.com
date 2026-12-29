@@ -1,11 +1,11 @@
 /**
- * Draws the homepage's scene: the "sk" mark with its s in steel and its k
- * lit, standing on the field of columns. This file only draws; `components/Stage`
+ * Draws the homepage's scene: the "sk" mark with its s pale and its k lit,
+ * hard-edged and hairlined like the field of columns it stands on. This file only draws; `components/Stage`
  * decides when, and how far along the story is.
  */
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
-import { LOGO_K_PIECES, LOGO_MARK } from '@/lib/logo'
+import { LOGO_K_PIECES } from '@/lib/logo'
 import { BLUE, createField } from './field'
 
 export type Frame = {
@@ -28,15 +28,24 @@ const FOV = 30 // degrees, top to bottom of the picture
 const SCALE = 11 / 98.5 // the mark stands 11 columns tall
 const STEM_X = 67.98 // the middle of the k's stem, which everything turns around
 const FOOT = 98.5 // the logo's y points down, so its foot is the larger number
+const GROUND = 0.5 // how high the columns stand under the mark
 const PLAYHEAD = 0.4 // how much of its width the stem keeps as a playhead
-const FACE = new THREE.Color(0x5b9bff)
-const SIDE = new THREE.Color(0x1d57d8)
+const FACE = new THREE.Color(0x2f74ff)
+const SIDE = new THREE.Color(0x1650d6)
+const LINE = new THREE.Color(0xa9c5ff)
 const WHITE = new THREE.Color(0xffffff)
 const SHADE = new THREE.Color(0xa9c2f5)
 
+/**
+ * The logo's s redrawn in straight cuts, on the same stroke and height, so in
+ * 3D it's as sharp as the k beside it. Only the scene uses it.
+ */
+const CUT_S =
+  'M11,32.7H52V47.7H20L17.5,50.2V55.6L20,58.1H41L52,69.1V87.5L41,98.5H0V83.5H32L34.5,81V75.6L32,73.1H11L0,62.1V43.7Z'
+
 /** The arms run a little into the stem, so they are shallower than it. */
 const PIECES = {
-  s: { d: LOGO_MARK.s, depth: 14 },
+  s: { d: CUT_S, depth: 14 },
   stem: { d: LOGO_K_PIECES.stem, depth: 14 },
   arms: { d: LOGO_K_PIECES.arms, depth: 12.6 },
 }
@@ -54,38 +63,19 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c)
 }
 
-/** A dark studio with a few strip lights, for the steel to reflect. */
-const studio = (renderer: THREE.WebGLRenderer) => {
-  const room = new THREE.Scene()
-  room.background = new THREE.Color(0x05070f)
-  const strip = (
-    color: number,
-    power: number,
-    size: [number, number],
-    at: [number, number, number]
-  ) => {
-    const light = new THREE.Mesh(
-      new THREE.PlaneGeometry(...size),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(color).multiplyScalar(power),
-        side: THREE.DoubleSide,
-      })
-    )
-    light.position.set(...at)
-    light.lookAt(0, 0, 0)
-    room.add(light)
+/**
+ * Shades each side by the way it points, as a drawing would: lit from above,
+ * darkest underneath. The faces stay flat color.
+ */
+const shade = (geometry: THREE.BufferGeometry) => {
+  const normal = geometry.getAttribute('normal')
+  const colors = new Float32Array(normal.count * 3)
+  for (let i = 0; i < normal.count; i++) {
+    const across = Math.abs(normal.getZ(i)) > 0.5
+    const tone = across ? 1 : 0.72 + normal.getY(i) * 0.28 - normal.getX(i) * 0.12
+    colors.fill(Math.min(1, tone), i * 3, i * 3 + 3)
   }
-  strip(0xdfe8ff, 9, [2, 12], [-9, 4, 5])
-  strip(0xdfe8ff, 5, [10, 1.6], [2, 10, 3])
-  strip(0xdfe8ff, 7, [9, 9], [0, 12, 0])
-  strip(0x1966ff, 9, [2.5, 12], [10, 2, -2])
-  strip(0xdfe8ff, 2.2, [2.4, 12], [6, 3, 9])
-  strip(0x8fa6d8, 0.7, [14, 8], [-2, 1, 12])
-  strip(0x1966ff, 2, [12, 1.6], [0, -8, 6])
-  const generator = new THREE.PMREMGenerator(renderer)
-  const texture = generator.fromScene(room, 0.03).texture
-  generator.dispose()
-  return texture
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
 }
 
 /** A soft upright glow, drawn once into a small canvas. */
@@ -137,28 +127,30 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 140)
-  const environment = studio(renderer)
   const field = createField(reach)
   scene.add(field.mesh)
 
   // Letters are cut off at the ground, or they'd show between the columns
   // while they sink.
   renderer.localClippingEnabled = true
-  const clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)]
+  const clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -GROUND)]
 
-  const steel = new THREE.MeshStandardMaterial({
-    clippingPlanes,
-    // Pale and only half metal, so it stays the white half of the logo
-    // whichever light it turns toward.
-    color: 0xe6ecfb,
-    metalness: 0.45,
-    roughness: 0.34,
-    envMapIntensity: 1.55,
-    envMap: environment,
-  })
-  const glowing = { clippingPlanes, toneMapped: false }
-  const face = new THREE.MeshBasicMaterial({ color: FACE, ...glowing })
-  const side = new THREE.MeshBasicMaterial({ color: SIDE, ...glowing })
+  const flat = { clippingPlanes, toneMapped: false }
+  const paint = (color: THREE.ColorRepresentation) =>
+    new THREE.MeshBasicMaterial({
+      color,
+      vertexColors: true,
+      // Pushed back a touch, so the hairlines on the edges stay whole.
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+      ...flat,
+    })
+  const pale = [paint(0xe6ecfb), paint(0x6f7fa8)]
+  const face = paint(FACE)
+  const side = paint(SIDE)
+  const paleLine = new THREE.LineBasicMaterial({ color: 0xffffff, ...flat })
+  const litLine = new THREE.LineBasicMaterial({ color: LINE, ...flat })
 
   const mark = new THREE.Group()
   const pieces = {} as Record<Piece, THREE.Mesh>
@@ -172,17 +164,20 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     )
     const geometry = new THREE.ExtrudeGeometry(SVGLoader.createShapes(paths[0]), {
       depth,
-      bevelThickness: 0.9,
-      bevelSize: 0.7,
-      bevelOffset: -0.7,
-      bevelSegments: 4,
-      curveSegments: 28,
+      bevelEnabled: false,
     })
     geometry.translate(-STEM_X, -FOOT, -depth / 2)
     // Half a turn, not a mirror, so the faces keep pointing outward.
     geometry.rotateX(Math.PI)
     geometry.scale(SCALE, SCALE, SCALE)
-    pieces[name] = new THREE.Mesh(geometry, name === 's' ? steel : [face, side])
+    shade(geometry)
+    pieces[name] = new THREE.Mesh(geometry, name === 's' ? pale : [face, side])
+    pieces[name].add(
+      new THREE.LineSegments(
+        new THREE.EdgesGeometry(geometry),
+        name === 's' ? paleLine : litLine
+      )
+    )
     mark.add(pieces[name])
   }
 
@@ -196,16 +191,16 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
       toneMapped: false,
     })
   )
-  glow.scale.set(5.5, 16, 1)
+  glow.scale.set(4, 14, 1)
   glow.position.set(0, 5.5, -1.4)
   scene.add(glow, mark)
 
   // The mark standing up, and lying in the corner of the card.
   const upright = new THREE.Quaternion()
-  const flat = new THREE.Quaternion().setFromEuler(
+  const laid = new THREE.Quaternion().setFromEuler(
     new THREE.Euler(-Math.PI / 2, 0, 0)
   )
-  const standing = new THREE.Vector3(0, 0.2, 0)
+  const standing = new THREE.Vector3(0, GROUND, 0)
   const lying = new THREE.Vector3(6.3, 2.8, 5)
   const yaw = new THREE.Euler()
   const at = new THREE.Vector3()
@@ -238,7 +233,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     const toCard = smooth((act - 1.15) / 0.85)
     const away = toWave * (1 - toCard)
     yaw.set(0, (0.08 + Math.sin(time * 0.42 + 1.2) * 0.26 + spin) * (1 - toWave), 0)
-    mark.quaternion.copy(upright.setFromEuler(yaw)).slerp(flat, toCard)
+    mark.quaternion.copy(upright.setFromEuler(yaw)).slerp(laid, toCard)
     mark.position.copy(standing).lerp(lying, toCard)
     mark.scale.setScalar(1 - toCard * 0.68)
     pieces.s.position.set(-away * 3, -away * 13, 0)
@@ -248,7 +243,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     mark.position.y += toCard * 0.25 * Math.sin(time * 0.8)
     face.color.lerpColors(FACE, WHITE, toCard)
     side.color.lerpColors(SIDE, SHADE, toCard)
-    const beat = 0.8 + 0.25 * Math.exp(-since * 2.2)
+    const beat = 0.4 + 0.3 * Math.exp(-since * 2.2)
     // The glow stays put, so it's out before the mark leaves for the card.
     glow.material.opacity = beat * (1 - smooth((act - 1.1) / 0.3))
 
@@ -276,9 +271,8 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     },
     destroy() {
       scene.traverse(object => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose()
+        if ('geometry' in object) (object as THREE.Mesh).geometry.dispose()
       })
-      environment.dispose()
       renderer.dispose()
     },
   }

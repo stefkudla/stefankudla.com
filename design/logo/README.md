@@ -16,4 +16,4 @@ The full name wherever it fits, the sk mark where it doesn't.
 - Use the mark, not the name, below about 100 px wide.
 - Keep the height of the s clear on every side.
 - The letters started as Outfit SemiBold (SIL Open Font License), respaced and redrawn as outlines. No font is needed to show them.
-- 3D: extrude the s in steel and light the k. `LOGO_K_PIECES` splits off its stem as a plain bar.
+- 3D: the scene draws its own straight-cut s (`CUT_S` in `src/scene/stage.ts`) in pale flat color and lights the k. `LOGO_K_PIECES` splits off its stem as a plain bar.
