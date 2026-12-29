@@ -28,7 +28,7 @@ const Contact = () => (
         </div>
         <ul className="section-body rows max-lg:border-t max-lg:border-line lg:grid">
           {WAYS.map(({ name, handle, url }) => (
-            <li key={name} className="grid">
+            <li key={name} className="grid grid-cols-[minmax(0,1fr)]">
               <a href={url} className="cell !flex flex-col justify-center gap-1">
                 <span className="text-fore-subtle">{name}</span>
                 <span className="heading break-words">{handle}</span>
