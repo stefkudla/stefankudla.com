@@ -18,6 +18,7 @@ import {
   TOOLS,
   WORK_HISTORY,
 } from './profile'
+import { jobDates } from './career'
 import { SITE_URL } from './structured-data'
 
 /**
@@ -89,7 +90,7 @@ ${STUDIO.story} ${STUDIO.url}
 
 ${WORK_HISTORY.map(
   job =>
-    `### ${job.company}, ${job.dates}\n\n${job.role}\n\n${job.story.join(
+    `### ${job.company}, ${jobDates(job)}\n\n${job.role}\n\n${job.story.join(
       '\n\n'
     )}`
 ).join('\n\n')}`,

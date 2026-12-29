@@ -412,6 +412,42 @@ a.cell:focus-visible {
   }
 }
 
+.career {
+  border-top: 1px solid var(--color-line);
+}
+.career .panel:first-child .panel-words {
+  padding-bottom: clamp(4rem, 14vh, 9rem);
+}
+.career .panel + .panel {
+  min-height: 115svh;
+}
+@media (min-width: 900px) {
+  /* The city passes behind the words, so it dims there. */
+  .career .stage-view::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgb(5 7 15 / 0.92) 20%,
+      rgb(5 7 15 / 0.72) 42%,
+      transparent 62%
+    );
+  }
+  .career .panel + .panel .panel-words::before {
+    content: none;
+  }
+}
+@media (max-width: 899px) {
+  /* However long the words are, the tower comes before them. */
+  .career .panel + .panel {
+    padding-top: 44svh;
+  }
+  .career .panel + .panel .panel-still {
+    top: var(--cy);
+  }
+}
+
 .employer {
   display: inline-flex;
   align-items: center;

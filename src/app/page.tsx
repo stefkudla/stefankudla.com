@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import Stage from '@/components/Stage'
+import Still from '@/components/Still'
 import Section from '@/components/Section'
 import PostRows from '@/components/PostRows'
 import ContactBand from '@/components/ContactBand'
@@ -17,30 +18,11 @@ export const metadata = pageMetadata({
   url: 'https://stefankudla.com/',
 })
 
-/** The 3D scene's moment for a panel, as a picture. scripts/render-stills.mjs makes them. */
-const Still: React.FC<{ name: string; first?: boolean }> = ({
-  name,
-  first,
-}) => (
-  // Already sized and compressed; the optimizer would only add a request hop.
-  // eslint-disable-next-line @next/next/no-img-element
-  <img
-    className="panel-still"
-    data-still={first || undefined}
-    src={`/images/stage/${name}.webp`}
-    alt=""
-    width={2080}
-    height={800}
-    loading={first ? 'eager' : 'lazy'}
-    fetchPriority={first ? 'high' : undefined}
-  />
-)
-
 const Home = () => (
   <>
     <Stage>
       <section className="panel" data-panel>
-        <Still name="mark" first />
+        <Still name="mark" first eager />
         <div className="sheet panel-words">
           <h1>
             <span className="display block">

@@ -8,24 +8,8 @@ import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { LOGO_K_PIECES, LOGO_MARK } from '@/lib/logo'
 import { createCard } from './card'
 import { BLUE, createField } from './field'
+import { createRenderer, fitTo, FOV, type Frame } from './renderer'
 
-export type Frame = {
-  /** 0 the mark, 1 the waveform, 2 the card, and anything between. */
-  act: number
-  /** Seconds of motion so far. Pausing stops it. */
-  time: number
-  /** Seconds since the last ring of light left the stem. */
-  since: number
-  /** The pointer over the picture, -1 to 1 on each axis, and how much it counts. */
-  pointer: { x: number; y: number; weight: number }
-  /** Extra turn of the mark, in radians, after a click. */
-  spin: number
-}
-
-/** Where the picture sits in the canvas, in CSS pixels: its center and its height. */
-export type Placement = { x: number; y: number; height: number }
-
-const FOV = 30 // degrees, top to bottom of the picture
 const SCALE = 11 / 98.5 // the mark stands 11 columns tall
 const STEM_X = 67.98 // the middle of the k's stem, which everything turns around
 const FOOT = 98.5 // the logo's y points down, so its foot is the larger number
@@ -124,27 +108,6 @@ const glowTexture = () => {
   }
   context.putImageData(image, 0, 0)
   return new THREE.CanvasTexture(canvas)
-}
-
-/** Null where there is no graphics chip: a software renderer can't keep up. */
-const createRenderer = (canvas: HTMLCanvasElement) => {
-  try {
-    const context = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: true,
-      failIfMajorPerformanceCaveat: true,
-      powerPreference: 'high-performance',
-    })
-    if (!context) return null
-    const info = context.getExtension('WEBGL_debug_renderer_info')
-    const chip = info
-      ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL))
-      : ''
-    if (/swiftshader|llvmpipe|software|basic render/i.test(chip)) return null
-    return new THREE.WebGLRenderer({ canvas, context, alpha: true })
-  } catch {
-    return null
-  }
 }
 
 export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
@@ -306,23 +269,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
 
   return {
     draw,
-    resize(width: number, height: number, ratio: number, place: Placement) {
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(width, height, false)
-      const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
-      camera.fov = THREE.MathUtils.radToDeg(
-        2 * Math.atan((half * height) / place.height)
-      )
-      camera.aspect = width / height
-      camera.setViewOffset(
-        width,
-        height,
-        width / 2 - place.x,
-        height / 2 - place.y,
-        width,
-        height
-      )
-    },
+    resize: fitTo(renderer, camera),
     destroy() {
       scene.traverse(object => {
         if (object instanceof THREE.Mesh) object.geometry.dispose()
@@ -333,5 +280,3 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     },
   }
 }
-
-export type Scene = NonNullable<ReturnType<typeof createScene>>

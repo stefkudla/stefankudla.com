@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
-import type { Frame, Scene } from '@/scene/stage'
+import type { Frame, Scene } from '@/scene/renderer'
 
 const PIXELS = 3_600_000 // the most the canvas draws, whatever the screen
 const BEAT = 4.5 // seconds between rings of light
 
 /**
- * Runs the homepage's 3D scene behind its panels.
+ * Runs a 3D scene behind its panels: the homepage's, or with `floors`, the
+ * career on the About page.
  *
  * The server HTML is already finished: every panel carries a still of its
  * moment. Once the page is idle this fades a canvas in over the first still
@@ -19,7 +20,10 @@ const BEAT = 4.5 // seconds between rings of light
  * It draws only while it's on screen, and the button stops everything that
  * moves by itself.
  */
-const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const Stage: React.FC<{ children: React.ReactNode; floors?: number[] }> = ({
+  children,
+  floors,
+}) => {
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const playing = useRef(true)
@@ -33,10 +37,21 @@ const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     let unmounted = false
 
     const start = async () => {
-      const { createScene } = await import('@/scene/stage')
+      const small = innerWidth < 900
+      const create = floors
+        ? await import('@/scene/career').then(
+            ({ createCareer }) =>
+              (canvas: HTMLCanvasElement) =>
+                createCareer(canvas, floors, small)
+          )
+        : await import('@/scene/stage').then(
+            ({ createScene }) =>
+              (canvas: HTMLCanvasElement) =>
+                createScene(canvas, small ? 28 : 32)
+          )
       if (unmounted || calm.matches || stop) return
       if (!root.current || !canvas.current) return
-      const scene = createScene(canvas.current, innerWidth < 900 ? 28 : 32)
+      const scene = create(canvas.current)
       if (!scene) return
       stop = run(root.current, canvas.current, scene, playing, wake, () =>
         setLive(false)
@@ -67,6 +82,8 @@ const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       calm.removeEventListener('change', onCalm)
       stop?.()
     }
+    // The floors come from the build and never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const toggle = () => {

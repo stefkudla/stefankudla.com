@@ -45,7 +45,7 @@ export const STUDIO = {
   name: 'Well Coded Solutions',
   url: 'https://wellcodedsolutions.com/',
   story:
-    "I run Well Coded Solutions, a software studio in Las Vegas. It plans, designs and builds custom websites, apps and AI workflows for small businesses, and looks after them once they're live.",
+    "I founded Well Coded Solutions, a software studio in Las Vegas, in October 2026. It plans, designs and builds custom websites, apps and AI workflows for small businesses, and looks after them once they're live.",
   work: [
     {
       title: 'Websites',
@@ -75,7 +75,10 @@ export const STUDIO = {
 }
 
 export type Job = {
-  dates: string
+  /** Year and month, like 2024-09. */
+  start: string
+  /** The last month there. Leave it out for a job that's still going. */
+  end?: string
   company: string
   role: string
   /** Absent for freelance work, which carries the sk mark instead. */
@@ -83,9 +86,23 @@ export type Job = {
   story: string[]
 }
 
+/**
+ * Newest first. The walk through these on the About page is built from this
+ * list, so a new job here gets its own tower there.
+ */
 export const WORK_HISTORY: Job[] = [
   {
-    dates: 'Sep 2024 to present',
+    start: '2026-10',
+    company: 'Well Coded Solutions',
+    role: 'Founder',
+    logo: '/images/logos/well-coded.svg',
+    story: [
+      'My own software studio. It plans, designs and builds custom websites, apps and AI workflows for small businesses in Las Vegas.',
+      "The studio has also released its own products: CurbCheck, a free check of a business's Google listing and website, and Jesus & Friends, a daily reading app for iPhone and iPad.",
+    ],
+  },
+  {
+    start: '2024-09',
     company: 'Euronet Worldwide',
     role: 'Lead Full Stack Developer',
     logo: '/images/logos/euronet_worldwide_logo.jpeg',
@@ -96,7 +113,8 @@ export const WORK_HISTORY: Job[] = [
     ],
   },
   {
-    dates: 'Nov 2023 to Aug 2024',
+    start: '2023-11',
+    end: '2024-08',
     company: 'Strictly',
     role: 'Lead Full Stack Engineer and SaaS Architect',
     logo: '/images/logos/strictly-logo.png',
@@ -106,7 +124,8 @@ export const WORK_HISTORY: Job[] = [
     ],
   },
   {
-    dates: 'Jun 2022 to Oct 2023',
+    start: '2022-06',
+    end: '2023-10',
     company: 'Cosmic',
     role: 'Full Stack Web Developer and Developer Education Specialist',
     logo: '/images/logos/cosmic-logo.png',
@@ -116,7 +135,7 @@ export const WORK_HISTORY: Job[] = [
     ],
   },
   {
-    dates: 'Feb 2022 to present',
+    start: '2022-02',
     company: 'Freelance Consulting',
     role: 'Full Stack Web Developer',
     story: [
@@ -125,7 +144,8 @@ export const WORK_HISTORY: Job[] = [
     ],
   },
   {
-    dates: 'May 2021 to Jul 2022',
+    start: '2021-05',
+    end: '2022-07',
     company: 'Software Projex',
     role: 'Frontend Developer and UX/UI Designer',
     logo: '/images/logos/projex-logo.png',

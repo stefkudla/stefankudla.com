@@ -1,9 +1,9 @@
+import CareerWalk from '@/components/CareerWalk'
 import ContactBand from '@/components/ContactBand'
 import PageGraph from '@/components/PageGraph'
 import PageHead from '@/components/PageHead'
 import Profiles from '@/components/Profiles'
 import Section from '@/components/Section'
-import WorkHistory from '@/components/WorkHistory'
 import { pageMetadata } from '@/lib/metadata'
 import { BIO, STUDIO } from '@/lib/profile'
 
@@ -17,6 +17,8 @@ export const metadata = pageMetadata({
 const About = () => (
   <>
     <PageHead title="About Stefan">{BIO[0]}</PageHead>
+
+    <CareerWalk />
 
     <Section
       title={STUDIO.name}
@@ -41,10 +43,6 @@ const About = () => (
           </li>
         ))}
       </ul>
-    </Section>
-
-    <Section title="Work history">
-      <WorkHistory />
     </Section>
 
     <Section title="Music production">
