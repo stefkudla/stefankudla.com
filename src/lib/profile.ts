@@ -124,7 +124,6 @@ export const PROJECTS = [
 
 /** From Stefan's Upwork profile on 2026-12-29. The quotes are word for word. */
 export const UPWORK = {
-  success: '100% Job Success',
   stats: [
     { figure: '100%', label: 'Job Success' },
     { figure: '19', label: 'Total jobs' },

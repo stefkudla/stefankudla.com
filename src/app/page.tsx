@@ -1,5 +1,5 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
 import Stage from '@/components/Stage'
 import Section from '@/components/Section'
 import PostRows from '@/components/PostRows'
@@ -8,6 +8,7 @@ import PageGraph from '@/components/PageGraph'
 import { getPostRows } from '@/lib/posts'
 import { pageMetadata } from '@/lib/metadata'
 import { PERSON, PUBLICATIONS, UPWORK } from '@/lib/profile'
+import EuronetLogo from '../../public/images/logos/euronet_worldwide_logo.jpeg'
 
 export const metadata = pageMetadata({
   title: 'Stefan Kudla | Software Engineer in Las Vegas',
@@ -48,32 +49,16 @@ const Home = () => (
             </span>{' '}
             <span className="heading mt-6 block">{PERSON.roles}</span>
           </h1>
-        </div>
-        <div className="hero-facts">
-          <ul className="sheet">
-            <li>
-              <span>Based in</span>
-              Las Vegas, Nevada
-            </li>
-            <li>
-              <a href={PERSON.employer.url}>
-                <span>{PERSON.employer.name}</span>
-                {PERSON.jobTitle}
-              </a>
-            </li>
-            <li>
-              <a href={UPWORK.url}>
-                <span>Upwork</span>
-                {UPWORK.success}
-              </a>
-            </li>
-            <li>
-              <Link href="/contact" className="hero-contact">
-                Contact me
-                <ArrowRight size={20} aria-hidden="true" />
-              </Link>
-            </li>
-          </ul>
+          <p className="lead !mt-3">
+            {PERSON.jobTitle} at{' '}
+            <a href={PERSON.employer.url} className="employer text-link">
+              <Image src={EuronetLogo} alt="" width={28} height={28} />
+              {PERSON.employer.name}
+            </a>
+          </p>
+          <Link href="/contact" className="button mt-8">
+            Contact me
+          </Link>
         </div>
       </section>
 

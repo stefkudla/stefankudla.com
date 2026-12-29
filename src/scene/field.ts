@@ -38,9 +38,7 @@ void main() {
   skyline *= mix(1., .06, smoothstep(-6., 5., cell.y));
   float swell = .5 + .5 * sin(cell.x * .42 + uTime * .55) * sin(cell.y * .37 - uTime * .4);
   float ring = exp(-pow((d - uSince * 13.) * .42, 2.)) * exp(-uSince * .75);
-  // Level under the mark, so its foot meets the ground in a straight line.
-  float away = max(smoothstep(8., 12., abs(cell.x)), smoothstep(1.5, 4., abs(cell.y)));
-  float valley = .25 + skyline + mix(.25, swell * .5, away) + ring * 1.7;
+  float valley = .25 + skyline + swell * .5 + ring * 1.7;
 
   // The waveform.
   float band = exp(-cell.y * cell.y * .22);
@@ -48,9 +46,10 @@ void main() {
   float played = (1. - smoothstep(-.6, .4, cell.x)) * smoothstep(.12, .6, band);
   played *= smoothstep(-19., -8., cell.x); // it dies down behind the words
 
-  // The card and its chip.
+  // The card, with its corners rounded off, and its chip.
   vec2 half_ = vec2(11.5, 7.);
-  float inside = step(abs(cell.x), half_.x) * step(abs(cell.y), half_.y);
+  vec2 q = abs(cell) - half_ + 2.4;
+  float inside = 1. - step(2.4, length(max(q, 0.)) + min(max(q.x, q.y), 0.));
   float chip = step(abs(cell.x + 7.), 1.6) * step(abs(cell.y + .5), 1.1);
   float card = mix(.04 + swell * .12 + ring * .7, 1.1 + chip * .3, inside);
 

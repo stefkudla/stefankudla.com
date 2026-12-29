@@ -384,8 +384,8 @@ a.cell:focus-visible {
 @media (max-width: 899px) {
   .stage {
     --cx: 50%;
-    --cy: calc(var(--header) + 21svh);
-    --ph: min(100vw, 54svh);
+    --cy: calc(var(--header) + 24svh);
+    --ph: min(116vw, 62svh);
   }
   .panel,
   .panel + .panel {
@@ -407,125 +407,20 @@ a.cell:focus-visible {
     content: none;
   }
   .panel-words {
-    background: linear-gradient(transparent, var(--color-ink) 3rem);
-    padding-top: 3.5rem;
+    background: linear-gradient(transparent, var(--color-ink) 4rem);
+    padding-top: 5rem;
   }
 }
 
-/* The hero's type is narrower, lighter and tighter than the rest of the site's. */
-.stage .display,
-.stage .title,
-.stage .heading {
-  font-stretch: 100%;
-  font-weight: 600;
-}
-.stage .display {
-  letter-spacing: -0.06em;
-  line-height: 0.86;
-  font-size: clamp(4.4rem, 10.6vw, 12rem);
-  margin-left: -0.05em;
-}
-.stage .title {
-  letter-spacing: -0.05em;
-  line-height: 0.98;
-  font-size: clamp(2.6rem, 5.4vw, 5.75rem);
-}
-.stage .heading {
-  letter-spacing: -0.03em;
-}
-
-/* Four cells on the sheet's own columns, so the lines meet the section below. */
-.hero-facts {
-  position: relative;
-  background: var(--color-ink);
-  border-top: 1px solid var(--color-line);
-}
-.hero-facts ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.hero-facts li {
-  display: grid;
-  font-weight: 600;
-}
-.hero-facts li + li {
-  border-left: 1px solid var(--color-line);
-}
-.hero-facts li:not(:has(a)),
-.hero-facts a {
-  align-content: space-between;
-  gap: 1.1rem;
-  padding: 1.1rem var(--gutter) 1.25rem;
-}
-.hero-facts a {
-  display: grid;
-  transition: background-color 150ms, color 150ms;
-}
-.hero-facts a:focus-visible {
-  outline-offset: -4px;
-}
-.hero-facts span {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: var(--color-fore-subtle);
-}
-.hero-facts .hero-contact {
-  display: flex;
+.employer {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  background: var(--color-accent);
-  color: #fff;
+  gap: 0.6rem;
+  vertical-align: bottom;
 }
-.hero-facts .hero-contact:focus-visible {
-  outline-color: #fff;
-}
-@media (hover: hover) {
-  .hero-facts a:hover {
-    background: var(--color-back-subtle);
-  }
-  .hero-facts .hero-contact:hover {
-    background: #fff;
-    color: var(--color-ink);
-  }
-}
-@media (max-width: 899px) {
-  .panel:first-child .panel-words {
-    padding-bottom: 1.5rem;
-  }
-  .stage .panel:first-child .heading {
-    margin-top: 1rem;
-    font-size: 1.25rem;
-  }
-  .hero-facts ul {
-    grid-template-columns: 1fr 1fr;
-  }
-  .hero-facts li:nth-child(odd) {
-    border-left: 0;
-  }
-  .hero-facts li:nth-child(n + 3) {
-    border-top: 1px solid var(--color-line);
-  }
-  .hero-facts li:not(:has(a)),
-  .hero-facts a {
-    align-content: start;
-    gap: 0.25rem;
-    padding-block: 0.8rem;
-  }
-}
-
-/* A phone too short for the name on two lines and the mark above it. */
-@media (max-width: 899px) and (max-height: 740px) {
-  .stage {
-    --cy: calc(var(--header) + 17svh);
-    --ph: min(100vw, 42svh);
-  }
-  .stage .display {
-    font-size: min(3.4rem, 15vw);
-  }
-  .stage .display br {
-    display: none;
-  }
+.employer img {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 /* ---------------------------------------------------------------- Upwork -- */
@@ -549,10 +444,11 @@ a.cell:focus-visible {
   color: var(--color-fore-subtle);
 }
 .stats dd {
-  font-size: clamp(1.9rem, 5.4vw, 5.75rem);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 0.9;
+  font-size: clamp(1.6rem, 4.8vw, 5rem);
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 .quotes {
   display: grid;
