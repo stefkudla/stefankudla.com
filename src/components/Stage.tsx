@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
+import type { Work } from '@/lib/profile'
 import type { Frame, Scene } from '@/scene/renderer'
 
 const PIXELS = 3_600_000 // the most the canvas draws, whatever the screen
 const BEAT = 4.5 // seconds between rings of light
 
 /**
- * Runs a 3D scene behind its panels: the homepage's, or with `floors`, the
+ * Runs a 3D scene behind its panels: the homepage's, or with `jobs`, the
  * career on the About page.
  *
  * The server HTML is already finished: every panel carries a still of its
@@ -20,9 +21,9 @@ const BEAT = 4.5 // seconds between rings of light
  * It draws only while it's on screen, and the button stops everything that
  * moves by itself.
  */
-const Stage: React.FC<{ children: React.ReactNode; floors?: number[] }> = ({
+const Stage: React.FC<{ children: React.ReactNode; jobs?: Work[] }> = ({
   children,
-  floors,
+  jobs,
 }) => {
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -38,11 +39,11 @@ const Stage: React.FC<{ children: React.ReactNode; floors?: number[] }> = ({
 
     const start = async () => {
       const small = innerWidth < 900
-      const create = floors
+      const create = jobs
         ? await import('@/scene/career').then(
             ({ createCareer }) =>
               (canvas: HTMLCanvasElement) =>
-                createCareer(canvas, floors, small)
+                createCareer(canvas, jobs, small)
           )
         : await import('@/scene/stage').then(
             ({ createScene }) =>
@@ -82,7 +83,7 @@ const Stage: React.FC<{ children: React.ReactNode; floors?: number[] }> = ({
       calm.removeEventListener('change', onCalm)
       stop?.()
     }
-    // The floors come from the build and never change.
+    // The jobs come from the build and never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

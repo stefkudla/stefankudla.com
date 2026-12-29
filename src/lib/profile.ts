@@ -80,6 +80,15 @@ export const EXPO_VIDEO = {
   url: 'https://x.com/expo/status/2137957226577002588',
 }
 
+/** The kinds of work there's a 3D model for, in src/scene/models. */
+export type Work =
+  | 'courses'
+  | 'websites'
+  | 'content'
+  | 'builder'
+  | 'payments'
+  | 'studio'
+
 export type Job = {
   /** Year and month, like 2024-09. */
   start: string
@@ -89,19 +98,22 @@ export type Job = {
   role: string
   /** Absent for freelance work, which carries the sk mark instead. */
   logo?: string
+  /** Which model stands for it in the walk on the About page. */
+  work: Work
   story: string[]
   link?: { label: string; url: string }
 }
 
 /**
  * Newest first. The walk through these on the About page is built from this
- * list, so a new job here gets its own tower there.
+ * list, so a new job here gets its own model there.
  */
 export const WORK_HISTORY: Job[] = [
   {
     start: '2026-10',
     company: 'Well Coded Solutions',
     role: 'Founder',
+    work: 'studio',
     logo: '/images/logos/well-coded.svg',
     story: [
       'My own software studio. It plans, designs and builds custom websites, apps and AI workflows for small businesses in Las Vegas.',
@@ -112,6 +124,7 @@ export const WORK_HISTORY: Job[] = [
     start: '2024-09',
     company: 'Euronet Worldwide',
     role: 'Lead Full Stack Developer',
+    work: 'payments',
     logo: '/images/logos/euronet_worldwide_logo.jpeg',
     story: [
       'Started out building web apps with Vue.js, Nuxt.js, and Laravel serving 100+ operators, and a self-service onboarding platform that cut operator go-live timelines from months to weeks.',
@@ -125,6 +138,7 @@ export const WORK_HISTORY: Job[] = [
     end: '2024-08',
     company: 'Strictly',
     role: 'Lead Full Stack Engineer and SaaS Architect',
+    work: 'builder',
     logo: '/images/logos/strictly-logo.png',
     story: [
       'Led development of a SaaS website builder on Next.js and TypeScript. Integrated AI-powered content generation so users could create site copy in seconds, and built the auth system, i18n support, and a UI component library with Tailwind and Radix.',
@@ -136,6 +150,7 @@ export const WORK_HISTORY: Job[] = [
     end: '2023-10',
     company: 'Cosmic',
     role: 'Full Stack Web Developer and Developer Education Specialist',
+    work: 'content',
     logo: '/images/logos/cosmic-logo.png',
     story: [
       'Software engineer at a headless CMS company. Built serverless apps with Node.js and React, shipped reusable component libraries, and created starter templates with Next.js and Astro that helped developers go from zero to production faster.',
@@ -146,6 +161,7 @@ export const WORK_HISTORY: Job[] = [
     start: '2022-02',
     company: 'Freelance Consulting',
     role: 'Full Stack Web Developer',
+    work: 'websites',
     story: [
       'Built marketing websites and developer-facing content for SaaS clients. Created research-driven content strategies, solutions pages, and product demo scripts.',
       "Managed vendor workflows through Notion and GitHub, and published educational resources to help developers adopt clients' products.",
@@ -156,6 +172,7 @@ export const WORK_HISTORY: Job[] = [
     end: '2022-07',
     company: 'Software Projex',
     role: 'Frontend Developer and UX/UI Designer',
+    work: 'courses',
     logo: '/images/logos/projex-logo.png',
     story: [
       'WordPress developer who rebuilt a learning management platform and brought sales up to $2–4k/month. Shipped a storefront with WooCommerce payment integration and built custom features with JavaScript, CSS, and PHP.',

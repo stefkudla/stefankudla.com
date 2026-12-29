@@ -46,6 +46,8 @@ if (process.env.SOFTWARE) {
 const photograph = async (path, name) => {
   await page.goto(base + path)
   await page.waitForFunction(() => window.stageScene, null, { timeout: 20_000 })
+  // The scene builds a model a frame, so give it time to build them all.
+  await page.waitForTimeout(3000)
   const panels = await page.locator('[data-panel]').count()
   for (let act = 0; act < panels; act++) {
     const picture = await page.evaluate(

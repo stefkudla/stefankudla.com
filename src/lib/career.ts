@@ -11,15 +11,3 @@ const written = (month: string) => {
 /** "Sep 2024 to present" */
 export const jobDates = ({ start, end }: Pick<Job, 'start' | 'end'>): string =>
   `${written(start)} to ${end ? written(end) : 'present'}`
-
-/** Months at a job, counting the first and the last. */
-export const jobMonths = (
-  { start, end }: Pick<Job, 'start' | 'end'>,
-  now = new Date()
-): number => {
-  const [fromYear, fromMonth] = parts(start)
-  const [toYear, toMonth] = end
-    ? parts(end)
-    : [now.getUTCFullYear(), now.getUTCMonth() + 1]
-  return Math.max(1, (toYear - fromYear) * 12 + toMonth - fromMonth + 1)
-}

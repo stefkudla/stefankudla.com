@@ -18,6 +18,8 @@ export type Model = {
   mold: [number, number]
   /** Puts its moving parts where they are `t` of the way through arriving. */
   pose: (t: number, detail: number) => void
+  /** What moves by itself once it's there, in seconds. Runs after `pose`. */
+  live?: (time: number) => void
 }
 
 export const smooth = (t: number) => {

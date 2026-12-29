@@ -1,19 +1,19 @@
 import Image from 'next/image'
-import { jobDates, jobMonths } from '@/lib/career'
+import { jobDates } from '@/lib/career'
 import { WORK_HISTORY } from '@/lib/profile'
 import { LogoMark } from './Logo'
 import Stage from './Stage'
 import Still from './Still'
 
 /**
- * The work history as a walk through a skyline, first job to latest. Each job
- * is a panel of words and a tower with a floor for every month there.
+ * The work history as a walk down a street, first job to latest. Each job is a
+ * panel of words and a model of the kind of work it was.
  */
 const CareerWalk: React.FC = () => {
   const jobs = WORK_HISTORY.toReversed()
   return (
     <section className="career" aria-labelledby="career-title">
-      <Stage floors={jobs.map(job => jobMonths(job))}>
+      <Stage jobs={jobs.map(job => job.work)}>
         <div className="panel" data-panel>
           <Still name="career-0" first />
           <div className="sheet">
@@ -22,7 +22,8 @@ const CareerWalk: React.FC = () => {
                 Work history
               </h2>
               <p className="lead">
-                Every tower is a job, and every floor is a month I spent there.
+                From my first job in software to the studio I run now. Each
+                model is the kind of work I did there.
               </p>
             </div>
           </div>
