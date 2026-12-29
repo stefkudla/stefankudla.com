@@ -18,7 +18,13 @@ Luckily, the project had already been started on [Expo](https://expo.dev). In my
 
 The comparison holds up well if you're coming from the same place. Next.js sits on top of React and takes care of routing, builds and a lot of setup you'd rather not do yourself. Expo does a similar job for React Native. You still write components, props, state and hooks in TypeScript. If you use [Expo Router](https://docs.expo.dev/router/introduction/), your screens even come from the files in a folder.
 
-It doesn't cover everything. A phone app has to be built, signed and submitted to a store, and people keep old versions installed. But I could start with the parts I knew and learn the rest as I went, instead of learning all of it before I could build anything.
+## The hardest part was the tooling
+
+What took me the longest was the tooling, and there are two sets of it, one for iOS and one for Android.
+
+On a frontend project you start localhost and open a browser. For mobile I had to work out how to install a simulator, and how to set up real hardware so I could test the app properly. It was a lot more complex, and I had to get through it before I could see much of anything.
+
+It's easier now. AI can bootstrap a lot of that for you, like spinning up simulators and running tests. If you tried mobile a few years ago and gave up during the setup, it's worth another look.
 
 ## One app, many brands
 
@@ -55,7 +61,13 @@ Staging gets its own app ID, so it can sit next to the production app on the sam
 
 Every brand and every environment multiplies the number of builds, and doing that by hand gets old quickly. I've built CI/CD workflows that handle white labeling, environment separation and automated UI testing, all running agentically at this point.
 
-I wouldn't have known where to start with any of that back then. If you're there now, Expo's guide to [running end-to-end tests in a workflow](https://docs.expo.dev/eas/workflows/examples/e2e-tests/) is a good first one to set up.
+Day to day, that means an agent can:
+
+- run security checks and `npm audit` every night, and clear out known vulnerabilities (CVEs)
+- run the automated UI tests, on demand or at every release
+- look into an error from our monitoring tool, track down the cause, fix it and test it again
+
+I wouldn't have known where to start with any of that back then. I wrote up the build and update side in [a separate post](/posts/expo-production-builds-and-ota-updates-with-github-actions). If you're just starting, Expo's guide to [running end-to-end tests in a workflow](https://docs.expo.dev/eas/workflows/examples/e2e-tests/) is a good first one to set up.
 
 ## Seeing how people use the app
 
@@ -63,10 +75,10 @@ I rave about EAS Observe in [this video from Expo](https://x.com/expo/status/213
 
 My detail-obsessed brain just wanted us on the latest version of Expo so I could drop it into our app. I was after the performance numbers, and it did show us the bottlenecks.
 
-Months later, I realized how much it was telling us about the business side too, like what time of day people use the app most. I'd added it for the engineering, and it turned out to be useful well beyond that.
+Months later, I realized how much it was telling us about the business side too. The most important thing it showed us was the time of day people were most active. In our industry the answer made perfect sense, and it told us not to do big releases around those times.
 
 ## If you're a web developer looking at mobile
 
-I was intimidated by this project, and I'm glad I took it anyway. If one opens up where you work, you know more than you think. React carries over, TypeScript carries over, and so does everything you've learned about building something people can use.
+I was intimidated by this project, and now this is work I love. If one opens up where you work, you know more than you think. React carries over, TypeScript carries over, and so does everything you've learned about building something people can use.
 
 Start with the [Expo tutorial](https://docs.expo.dev/tutorial/introduction/) and get something running on your own phone.
