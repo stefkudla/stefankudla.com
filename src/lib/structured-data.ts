@@ -1,5 +1,5 @@
 import type { PostFrontmatter } from './content'
-import { PERSON, PROFILES } from './profile'
+import { PERSON, PROFILES, STUDIO } from './profile'
 
 /**
  * Structured data as pure functions returning plain objects, so a graph can be
@@ -46,11 +46,11 @@ export const siteGraph = () => ({
       url: `${SITE_URL}/`,
       image: `${SITE_URL}${PERSON.portrait}`,
       jobTitle: PERSON.jobTitle,
-      worksFor: {
+      worksFor: [PERSON.employer, STUDIO].map(({ name, url }) => ({
         '@type': 'Organization',
-        name: PERSON.employer.name,
-        url: PERSON.employer.url,
-      },
+        name,
+        url,
+      })),
       address: {
         '@type': 'PostalAddress',
         addressLocality: PERSON.locality,

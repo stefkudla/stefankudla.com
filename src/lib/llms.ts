@@ -9,7 +9,7 @@ import { metadata as services } from '@/app/services/page'
 import { getAllNotes, getAllPosts } from './content'
 import { bodyToMarkdown } from './feed'
 import { noteTitle } from './notes'
-import { BIO, PERSON, PROFILES, PROJECTS, WORK_HISTORY } from './profile'
+import { BIO, PERSON, PROFILES, PROJECTS, STUDIO, WORK_HISTORY } from './profile'
 import { SITE_URL } from './structured-data'
 
 /**
@@ -73,10 +73,14 @@ ${SITE_URL}/about
 
 ${BIO.join('\n\n')}
 
+## ${STUDIO.name}
+
+${STUDIO.story} ${STUDIO.url}
+
 ## Work history
 
 ${WORK_HISTORY.map(
-  job => `### ${job.company}, ${job.dates}\n\n${job.story.join('\n\n')}`
+  job => `### ${job.company}, ${job.dates}\n\n${job.role}\n\n${job.story.join('\n\n')}`
 ).join('\n\n')}`,
     `# Projects
 

@@ -575,6 +575,9 @@ frame, so nothing shifts before playback.
 
 ### D-06 · `/about` versus the AboutSheet drawer
 
+> **Superseded 2026-12-29.** Stefan wants `/about` to focus on work history and running Well Coded
+> Solutions, with no portrait. The drawer is gone and the header links to the page.
+
 > **Status:** ✅ **ANSWERED 2026-09-05 — the drawer is canonical.** `/about` and the drawer say
 > the same thing; a slight redraft to suit each context is fine, but there is **one source of
 > truth for the bio and the drawer holds it**. **T-22, T-24 and T-28 are unblocked.**
@@ -1708,3 +1711,4 @@ Append a line whenever a task completes or the plan changes. Newest last.
 | 2026-09-05 | Stefan | **D-10 answered: reshoot.** Now **T-37**, flagged high-stakes — 69% of blog traffic, and the post's anchor IDs are linked from outside, so headings must not be reworded while replacing images. |
 | 2026-09-05 | Stefan | **D-03: drafts requested.** Material supplied (Euronet Worldwide, MoolahPlay on the Ren platform, Las Vegas, repositioning toward agentic engineering). Candidates go in T-05's PR body; **the pick is Stefan's and T-05 does not merge without it.** |
 | 2026-12-29 | Claude | **Redesign** on `claude/project-thread-1i63hs`: new layout and a 3D homepage. Lands **T-16, T-21, T-22, T-24, T-28, T-30, T-32** and drafts **T-29**. The bio lives once in `src/lib/profile.ts`, read by the drawer and `/about` (D-06). |
+| 2026-12-29 | Stefan | **D-06 superseded.** `/about` focuses on work history and Well Coded Solutions, without the portrait or the drawer. |

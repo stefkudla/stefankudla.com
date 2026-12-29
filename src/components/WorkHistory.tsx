@@ -1,26 +1,9 @@
 import Image from 'next/image'
-import { BIO, WORK_HISTORY } from '@/lib/profile'
+import { WORK_HISTORY } from '@/lib/profile'
 import { LogoMark } from './Logo'
-import Profiles from './Profiles'
 
-/**
- * The bio and the work history, for both the About drawer and /about. The
- * drawer only exists once it's opened, so /about is where these words are in
- * the server HTML (D-06).
- */
-export const Bio: React.FC = () => (
-  <div className="space-y-6">
-    {BIO.map(paragraph => (
-      <p key={paragraph} className="lead !max-w-[42rem]">
-        {paragraph}
-      </p>
-    ))}
-    <Profiles />
-  </div>
-)
-
-export const WorkHistory: React.FC = () => (
-  <ol className="rows border-t border-line">
+const WorkHistory: React.FC = () => (
+  <ol className="rows max-lg:border-t max-lg:border-line">
     {WORK_HISTORY.map(job => (
       <li
         key={job.company}
@@ -42,6 +25,7 @@ export const WorkHistory: React.FC = () => (
             )}
             {job.company}
           </h3>
+          <p className="font-semibold text-fore-secondary">{job.role}</p>
           {job.story.map(paragraph => (
             <p key={paragraph} className="copy">
               {paragraph}
@@ -52,3 +36,5 @@ export const WorkHistory: React.FC = () => (
     ))}
   </ol>
 )
+
+export default WorkHistory

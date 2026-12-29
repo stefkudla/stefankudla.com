@@ -1,7 +1,7 @@
 /**
- * What the site says about Stefan, once. The About drawer, /about, the
- * homepage, the structured data and llms.txt all read from here (D-06), so no
- * two of them can disagree.
+ * What the site says about Stefan, once. /about, the homepage, the
+ * structured data and llms.txt all read from here, so no two of them can
+ * disagree.
  */
 export const PERSON = {
   name: 'Stefan Kudla',
@@ -35,15 +35,49 @@ export const PROFILES = [
   },
 ]
 
-/** The canonical bio (D-06): the words the About drawer has always carried. */
 export const BIO = [
-  "I'm a Czech-American Software Developer and Designer based in Las Vegas, Nevada, with extensive experience across diverse tech domains. My journey into software development was preceded by a rich background in music production, where I worked as both a recording artist and audio engineer.",
-  "My journey in the tech world has taken me through various exciting fields, including Product Development, SaaS, AI, and Fintech. I've had the privilege of working on cutting-edge projects that have honed my skills in both full stack development and design.",
+  "I'm a full stack developer and designer in Las Vegas. I lead a team of engineers at Euronet Worldwide, building cashless gaming apps for casino operators, and I run Well Coded Solutions, a software studio for small businesses.",
+  'Before software I worked in music production, as both a recording artist and an audio engineer.',
 ]
+
+/** Stefan's own studio. The words match what its site says. */
+export const STUDIO = {
+  name: 'Well Coded Solutions',
+  url: 'https://wellcodedsolutions.com/',
+  story:
+    "I run Well Coded Solutions, a software studio in Las Vegas. It plans, designs and builds custom websites, apps and AI workflows for small businesses, and looks after them once they're live.",
+  work: [
+    {
+      title: 'Websites',
+      summary:
+        'Custom websites for small businesses, with a fixed quote before work starts.',
+      url: 'https://wellcodedsolutions.com/services/web-design/',
+    },
+    {
+      title: 'Apps',
+      summary:
+        'Custom apps for iPhone, Android and the web, built from a written plan.',
+      url: 'https://wellcodedsolutions.com/services/app-development/',
+    },
+    {
+      title: 'AI automation',
+      summary:
+        'AI systems that each do one job, like intake or booking, with a person checking.',
+      url: 'https://wellcodedsolutions.com/services/ai-automation/',
+    },
+    {
+      title: 'CurbCheck',
+      summary:
+        "The studio's own tool. It checks a local business's Google listing and website, and says what to fix first.",
+      url: 'https://curbcheck.io/',
+    },
+  ],
+}
 
 export type Job = {
   dates: string
   company: string
+  role: string
   /** Absent for freelance work, which carries the sk mark instead. */
   logo?: string
   story: string[]
@@ -53,6 +87,7 @@ export const WORK_HISTORY: Job[] = [
   {
     dates: 'Sep 2024 to present',
     company: 'Euronet Worldwide',
+    role: 'Lead Full Stack Developer',
     logo: '/images/logos/euronet_worldwide_logo.jpeg',
     story: [
       'Now leading a team of engineers on a white-label React Native platform that serves multiple casino operators. Built a CLI tool to automate multi-platform builds and releases, and migrated the content system to a hybrid i18n + headless CMS architecture so non-engineering teams could update content on their own.',
@@ -63,6 +98,7 @@ export const WORK_HISTORY: Job[] = [
   {
     dates: 'Nov 2023 to Aug 2024',
     company: 'Strictly',
+    role: 'Lead Full Stack Engineer and SaaS Architect',
     logo: '/images/logos/strictly-logo.png',
     story: [
       'Led development of a SaaS website builder on Next.js and TypeScript. Integrated AI-powered content generation so users could create site copy in seconds, and built the auth system, i18n support, and a UI component library with Tailwind and Radix.',
@@ -72,6 +108,7 @@ export const WORK_HISTORY: Job[] = [
   {
     dates: 'Jun 2022 to Oct 2023',
     company: 'Cosmic',
+    role: 'Full Stack Web Developer and Developer Education Specialist',
     logo: '/images/logos/cosmic-logo.png',
     story: [
       'Software engineer at a headless CMS company. Built serverless apps with Node.js and React, shipped reusable component libraries, and created starter templates with Next.js and Astro that helped developers go from zero to production faster.',
@@ -79,8 +116,9 @@ export const WORK_HISTORY: Job[] = [
     ],
   },
   {
-    dates: 'Feb 2022 to Sep 2023',
+    dates: 'Feb 2022 to present',
     company: 'Freelance Consulting',
+    role: 'Full Stack Web Developer',
     story: [
       'Built marketing websites and developer-facing content for SaaS clients. Created research-driven content strategies, solutions pages, and product demo scripts.',
       "Managed vendor workflows through Notion and GitHub, and published educational resources to help developers adopt clients' products.",
@@ -89,6 +127,7 @@ export const WORK_HISTORY: Job[] = [
   {
     dates: 'May 2021 to Jul 2022',
     company: 'Software Projex',
+    role: 'Frontend Developer and UX/UI Designer',
     logo: '/images/logos/projex-logo.png',
     story: [
       'WordPress developer who rebuilt a learning management platform and brought sales up to $2–4k/month. Shipped a storefront with WooCommerce payment integration and built custom features with JavaScript, CSS, and PHP.',

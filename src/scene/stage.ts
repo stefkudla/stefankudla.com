@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { LOGO_K_PIECES, LOGO_MARK } from '@/lib/logo'
+import { createCard } from './card'
 import { BLUE, createField } from './field'
 
 export type Frame = {
@@ -54,16 +55,38 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c)
 }
 
-/** A dark studio with a few strip lights, for the steel to reflect. */
-const studio = (renderer: THREE.WebGLRenderer) => {
+/** A light's color, power, size, place and roll. They all face the middle. */
+type Strip = [
+  number,
+  number,
+  [number, number],
+  [number, number, number],
+  number?
+]
+
+const STEEL_LIGHTS: Strip[] = [
+  [0xdfe8ff, 9, [2, 12], [-9, 4, 5]],
+  [0xdfe8ff, 5, [10, 1.6], [2, 10, 3]],
+  [0xdfe8ff, 7, [9, 9], [0, 12, 0]],
+  [0x1966ff, 9, [2.5, 12], [10, 2, -2]],
+  [0xdfe8ff, 2.2, [2.4, 12], [6, 3, 9]],
+  [0x8fa6d8, 0.7, [14, 8], [-2, 1, 12]],
+  [0x1966ff, 2, [12, 1.6], [0, -8, 6]],
+]
+
+/** Thin and overhead, so the card shows a sheen that moves, not a wash. */
+const CARD_LIGHTS: Strip[] = [
+  [0xdfe8ff, 11, [0.8, 18], [2.4, 10, 0], 0.5],
+  [0xdfe8ff, 5, [0.35, 18], [3.9, 10, 0], 0.5],
+  [0x5b9bff, 2.5, [3, 14], [-9, 5, -4]],
+  [0xdfe8ff, 5, [14, 2], [0, 2, 11]],
+]
+
+/** A dark studio with a few strip lights, for the metal to reflect. */
+const studio = (renderer: THREE.WebGLRenderer, strips: Strip[]) => {
   const room = new THREE.Scene()
   room.background = new THREE.Color(0x05070f)
-  const strip = (
-    color: number,
-    power: number,
-    size: [number, number],
-    at: [number, number, number]
-  ) => {
+  for (const [color, power, size, at, roll = 0] of strips) {
     const light = new THREE.Mesh(
       new THREE.PlaneGeometry(...size),
       new THREE.MeshBasicMaterial({
@@ -73,15 +96,9 @@ const studio = (renderer: THREE.WebGLRenderer) => {
     )
     light.position.set(...at)
     light.lookAt(0, 0, 0)
+    light.rotateZ(roll)
     room.add(light)
   }
-  strip(0xdfe8ff, 9, [2, 12], [-9, 4, 5])
-  strip(0xdfe8ff, 5, [10, 1.6], [2, 10, 3])
-  strip(0xdfe8ff, 7, [9, 9], [0, 12, 0])
-  strip(0x1966ff, 9, [2.5, 12], [10, 2, -2])
-  strip(0xdfe8ff, 2.2, [2.4, 12], [6, 3, 9])
-  strip(0x8fa6d8, 0.7, [14, 8], [-2, 1, 12])
-  strip(0x1966ff, 2, [12, 1.6], [0, -8, 6])
   const generator = new THREE.PMREMGenerator(renderer)
   const texture = generator.fromScene(room, 0.03).texture
   generator.dispose()
@@ -137,9 +154,10 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 140)
-  const environment = studio(renderer)
+  const environment = studio(renderer, STEEL_LIGHTS)
   const field = createField(reach)
-  scene.add(field.mesh)
+  const card = createCard(studio(renderer, CARD_LIGHTS))
+  scene.add(field.mesh, card.mesh)
 
   // Letters are cut off at the ground, or they'd show between the columns
   // while they sink.
@@ -170,14 +188,17 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     const { paths } = loader.parse(
       `<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`
     )
-    const geometry = new THREE.ExtrudeGeometry(SVGLoader.createShapes(paths[0]), {
-      depth,
-      bevelThickness: 0.9,
-      bevelSize: 0.7,
-      bevelOffset: -0.7,
-      bevelSegments: 4,
-      curveSegments: 28,
-    })
+    const geometry = new THREE.ExtrudeGeometry(
+      SVGLoader.createShapes(paths[0]),
+      {
+        depth,
+        bevelThickness: 0.9,
+        bevelSize: 0.7,
+        bevelOffset: -0.7,
+        bevelSegments: 4,
+        curveSegments: 28,
+      }
+    )
     geometry.translate(-STEM_X, -FOOT, -depth / 2)
     // Half a turn, not a mirror, so the faces keep pointing outward.
     geometry.rotateX(Math.PI)
@@ -202,11 +223,8 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
 
   // The mark standing up, and lying in the corner of the card.
   const upright = new THREE.Quaternion()
-  const flat = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(-Math.PI / 2, 0, 0)
-  )
   const standing = new THREE.Vector3(0, 0.2, 0)
-  const lying = new THREE.Vector3(6.3, 2.8, 5)
+  const lying = new THREE.Vector3()
   const yaw = new THREE.Euler()
   const at = new THREE.Vector3()
   const look = new THREE.Vector3()
@@ -235,17 +253,38 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
 
     // The letters sink away to leave the stem as a playhead, then come back.
     const toWave = smooth(act * 1.5)
-    const toCard = smooth((act - 1.15) / 0.85)
+    const toCard = smooth((act - 1.15) / 0.75)
     const away = toWave * (1 - toCard)
-    yaw.set(0, (0.08 + Math.sin(time * 0.42 + 1.2) * 0.26 + spin) * (1 - toWave), 0)
-    mark.quaternion.copy(upright.setFromEuler(yaw)).slerp(flat, toCard)
-    mark.position.copy(standing).lerp(lying, toCard)
-    mark.scale.setScalar(1 - toCard * 0.68)
-    pieces.s.position.set(-away * 3, -away * 13, 0)
-    pieces.arms.position.set(away * 3, -away * 13, 0)
-    pieces.s.visible = pieces.arms.visible = away < 0.99
+    card.place(
+      act,
+      time,
+      pointer.x * pointer.weight,
+      pointer.y * pointer.weight
+    )
+    yaw.set(
+      0,
+      (0.08 + Math.sin(time * 0.42 + 1.2) * 0.26 + spin) * (1 - toWave),
+      0
+    )
+    mark.quaternion
+      .copy(upright.setFromEuler(yaw))
+      .slerp(card.mesh.quaternion, toCard)
+    mark.position.copy(standing).lerp(card.seat(lying), toCard)
+    const size = 1 - toCard * 0.68
+    // On the card it's a low emblem, not a block.
+    mark.scale.set(size, size, size * (1 - toCard * 0.7))
+    if (act < 1) {
+      pieces.s.position.set(-away * 3, -away * 13, 0)
+      pieces.arms.position.set(away * 3, -away * 13, 0)
+      pieces.s.visible = pieces.arms.visible = away < 0.99
+    } else {
+      // They come back pressed up through the face of the card.
+      const under = -6 * (1 - smooth((act - 1.84) / 0.16))
+      pieces.s.position.set(0, 0, under)
+      pieces.arms.position.set(0, 0, under)
+      pieces.s.visible = pieces.arms.visible = act > 1.84
+    }
     pieces.stem.scale.x = 1 - away * (1 - PLAYHEAD)
-    mark.position.y += toCard * 0.25 * Math.sin(time * 0.8)
     face.color.lerpColors(FACE, WHITE, toCard)
     side.color.lerpColors(SIDE, SHADE, toCard)
     const beat = 0.8 + 0.25 * Math.exp(-since * 2.2)
@@ -278,6 +317,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
       scene.traverse(object => {
         if (object instanceof THREE.Mesh) object.geometry.dispose()
       })
+      card.destroy()
       environment.dispose()
       renderer.dispose()
     },
