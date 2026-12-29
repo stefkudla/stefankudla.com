@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LogoName } from './Logo'
 import Profiles from './Profiles'
 
 const PAGES = [
@@ -13,6 +14,7 @@ const Footer: React.FC = () => (
   <footer className="site-footer">
     <div className="sheet flex flex-col gap-8 px-[var(--gutter)] py-10 lg:flex-row lg:justify-between">
       <div className="max-w-[34rem] space-y-3 leading-relaxed">
+        <LogoName className="mb-6 h-7 w-auto text-fore-primary" />
         <p>
           I also run{' '}
           <a href="https://wellcodedsolutions.com" className="text-link">

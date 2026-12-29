@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { PERSON } from '@/lib/profile'
-import { LogoIcon } from './Logo'
+import { LogoMark } from './Logo'
 
 /** A payment card that leans toward the pointer and turns over when pressed. */
 const ContactCard: React.FC = () => {
@@ -39,7 +39,7 @@ const ContactCard: React.FC = () => {
           />
         ))}
         <span className="pay-face">
-          <LogoIcon className="pay-card-mark" />
+          <LogoMark oneColor className="pay-card-mark" />
           <span className="pay-chip" />
           <span className="pay-name">
             <span className="heading block">{PERSON.name}</span>

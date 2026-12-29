@@ -206,7 +206,7 @@ const run = (
     aim.x = aim.y = aim.weight = 0
     resume()
   }
-  /** Pressing the picture turns the monogram once and sends out a ring. */
+  /** Pressing the picture turns the mark once and sends out a ring. */
   const onClick = (event: MouseEvent) => {
     if ((event.target as Element).closest('a, button')) return
     if (getSelection()?.toString()) return

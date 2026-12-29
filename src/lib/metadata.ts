@@ -3,15 +3,15 @@ import type { Metadata } from 'next'
 const SITE_OG_IMAGE = '/images/stefan_kudla_ogImage.jpg'
 
 /**
- * The share image as a card. 1200×630 measured on the file itself, which is
- * byte-identical to the copy committed at `public/images/stefan_kudla_ogImage.jpg`.
+ * The share image as a card. 1200×630 measured on the file itself.
+ * `scripts/render-share-image.mjs` makes it from the homepage's first still.
  * The alt text describes only what the image actually shows.
  */
 const SITE_OG_IMAGE_CARD = {
   url: SITE_OG_IMAGE,
   width: 1200,
   height: 630,
-  alt: 'The SK monogram logo beside the words "stefankudla.com" and "software developer"',
+  alt: 'The name "stefan kudla" in white and blue over a dark 3D city, with "Software engineer in Las Vegas" under it',
 }
 
 /**

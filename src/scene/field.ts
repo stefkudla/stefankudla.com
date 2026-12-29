@@ -1,10 +1,10 @@
 /**
- * The ground the monogram stands on: a grid of columns, drawn as one
+ * The ground the mark stands on: a grid of columns, drawn as one
  * instanced box. The shader works out every height, so a frame costs a few
  * uniforms. `uAct` runs from 0 to 2 and blends three shapes:
  *
- * 0  a valley, low around the monogram and rising like a skyline behind it
- * 1  a waveform running past the monogram's stem, blue once it has played
+ * 0  a valley, low around the mark and rising like a skyline behind it
+ * 1  a waveform running past the stem of the k, blue once it has played
  * 2  a payment card
  */
 import * as THREE from 'three'
@@ -33,7 +33,7 @@ void main() {
   float toWave = stagger(clamp(uAct, 0., 1.));
   float toCard = stagger(clamp(uAct - 1., 0., 1.));
 
-  // The valley. Columns between the viewer and the monogram stay low.
+  // The valley. Columns between the viewer and the mark stay low.
   float skyline = smoothstep(7., 26., d) * pow(aCell.z, 3.5) * 9.;
   skyline *= mix(1., .06, smoothstep(-6., 5., cell.y));
   float swell = .5 + .5 * sin(cell.x * .42 + uTime * .55) * sin(cell.y * .37 - uTime * .4);

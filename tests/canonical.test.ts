@@ -71,7 +71,7 @@ describe('pageMetadata', () => {
       url: '/images/stefan_kudla_ogImage.jpg',
       width: 1200,
       height: 630,
-      alt: 'The SK monogram logo beside the words "stefankudla.com" and "software developer"',
+      alt: 'The name "stefan kudla" in white and blue over a dark 3D city, with "Software engineer in Las Vegas" under it',
     }
 
     expect(meta.openGraph?.images).toEqual([image])

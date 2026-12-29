@@ -41,7 +41,7 @@ const Home = () => (
   <>
     <Stage>
       <section className="panel" data-panel>
-        <Still name="monogram" first />
+        <Still name="mark" first />
         <div className="sheet panel-words">
           <h1>
             <span className="display block">

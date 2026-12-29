@@ -44,7 +44,7 @@ export const BIO = [
 export type Job = {
   dates: string
   company: string
-  /** Absent for freelance work, which carries the monogram instead. */
+  /** Absent for freelance work, which carries the sk mark instead. */
   logo?: string
   story: string[]
 }

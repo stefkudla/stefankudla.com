@@ -4,7 +4,7 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LogoIcon } from './Logo'
+import { LogoName } from './Logo'
 
 const AboutSheet = dynamic(() => import('./AboutSheet'), { ssr: false })
 
@@ -35,8 +35,8 @@ const Header: React.FC = () => {
       <header className="site-header">
         <div className="sheet">
           <Link href="/" className="home-link">
-            <LogoIcon />
-            Stefan Kudla
+            <LogoName />
+            <span className="sr-only">Stefan Kudla, home</span>
           </Link>
           <nav className="site-nav" aria-label="Main">
             {ROUTES.map(({ path, label }) => (

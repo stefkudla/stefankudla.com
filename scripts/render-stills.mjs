@@ -7,6 +7,9 @@
  *
  *   bun run dev
  *   npx -p playwright-core node scripts/render-stills.mjs
+ *
+ * On a machine without a graphics chip, add SOFTWARE=1. The scene refuses to
+ * run there for visitors; this tells it the renderer is something else.
  */
 import sharp from 'sharp'
 
@@ -20,10 +23,26 @@ const browser = await chromium.launch({
   args: ['--enable-gpu', '--ignore-gpu-blocklist'],
 })
 const page = await browser.newPage()
+if (process.env.SOFTWARE) {
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype
+    HTMLCanvasElement.prototype.getContext = function (kind, options) {
+      return getContext.call(this, kind, {
+        ...options,
+        failIfMajorPerformanceCaveat: false,
+      })
+    }
+    const { getParameter } = WebGL2RenderingContext.prototype
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      const UNMASKED_RENDERER = 0x9246
+      return name === UNMASKED_RENDERER ? 'still' : getParameter.call(this, name)
+    }
+  })
+}
 await page.goto(base)
 await page.waitForFunction(() => window.stageScene, null, { timeout: 20_000 })
 
-for (const [act, name] of ['monogram', 'waveform', 'card'].entries()) {
+for (const [act, name] of ['mark', 'waveform', 'card'].entries()) {
   const picture = await page.evaluate(
     ([act, width, height]) => {
       const scene = window.stageScene

@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { BIO, WORK_HISTORY } from '@/lib/profile'
-import { LogoIcon } from './Logo'
+import { LogoMark } from './Logo'
 import Profiles from './Profiles'
 
 /**
@@ -38,7 +38,7 @@ export const WorkHistory: React.FC = () => (
                 className="h-8 w-8 object-cover"
               />
             ) : (
-              <LogoIcon className="h-8 w-8 text-accent-text" />
+              <LogoMark className="h-7 w-8 text-fore-primary" />
             )}
             {job.company}
           </h3>

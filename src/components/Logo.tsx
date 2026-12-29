@@ -1,12 +1,30 @@
-import { LOGO_PIECES } from '@/lib/logo'
+import { LOGO_MARK, LOGO_NAME } from '@/lib/logo'
 
-/** The SK monogram, flat, in the current text color. */
-export const LogoIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
-    <g transform="translate(0 512) scale(0.1 -0.1)" fill="currentColor">
-      {Object.values(LOGO_PIECES).map(d => (
-        <path key={d} d={d} />
-      ))}
-    </g>
+/** What the second half is painted: the logo's blue, or the same as the first. */
+type Props = { className?: string; oneColor?: boolean }
+const second = (oneColor?: boolean) =>
+  oneColor ? 'currentColor' : 'var(--color-accent)'
+
+/** The name in two tones, where there is about 100px or more for it. */
+export const LogoName: React.FC<Props> = ({ className, oneColor }) => (
+  <svg
+    viewBox={`0 0 ${LOGO_NAME.width} ${LOGO_NAME.height}`}
+    className={className}
+    aria-hidden="true"
+  >
+    <path d={LOGO_NAME.stefan} fill="currentColor" />
+    <path d={LOGO_NAME.kudla} fill={second(oneColor)} />
+  </svg>
+)
+
+/** The "sk" mark, for tighter spots. */
+export const LogoMark: React.FC<Props> = ({ className, oneColor }) => (
+  <svg
+    viewBox={`0 0 ${LOGO_MARK.width} ${LOGO_MARK.height}`}
+    className={className}
+    aria-hidden="true"
+  >
+    <path d={LOGO_MARK.s} fill="currentColor" />
+    <path d={LOGO_MARK.k} fill={second(oneColor)} />
   </svg>
 )
