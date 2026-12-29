@@ -1,0 +1,124 @@
+---
+title: "Every Code Block on My Blog Was Empty in the HTML"
+date: 2026-12-30
+excerpt: "My posts looked fine in the browser, but the server was sending empty code blocks. The cause was a hasMounted check in one React component."
+category: tutorial
+cover: /images/stefan_kudla_ogImage.jpg
+draft: true
+---
+If you opened one of my tutorials in a browser, the code was there. If you looked at the HTML the server sent, every code block was an empty `<pre></pre>`.
+
+It affected all 33 code blocks across the 11 posts on this site. In this post I'll show you what caused it, how to check your own site, and the fix.
+
+## It looked like lost content
+
+I found this while planning to move my posts out of a headless CMS. The first plan was written by reading the live pages, without access to the code. It flagged the code blocks as content that might already be lost.
+
+That would have been a real problem, so I checked the CMS before moving anything. The code was all there. An install command that was missing from the page was sitting in the CMS exactly as I wrote it.
+
+Then I compared the two for every post. The number of code blocks in the CMS matched the number of `<pre>` tags on the page, and every one of those tags was empty. The content was making it all the way to the page and disappearing at the last step.
+
+## The cause
+
+This is the component that rendered code, with the language setup left out:
+
+```tsx title="src/components/CodeBlock.tsx"
+const CodeBlock = ({ className, children, ...props }) => {
+  const [hasMounted, setHasMounted] = useState(false)
+  useEffect(() => {
+    setHasMounted(true)
+  }, [])
+  if (!hasMounted) return null
+
+  const match = /language-(\w+)/.exec(className || '')
+  return match ? (
+    <SyntaxHighlighter language={match[1]} PreTag="div" {...props}>
+      {String(children).replace(/\n$/, '')}
+    </SyntaxHighlighter>
+  ) : (
+    <code className={className} {...props}>
+      {children}
+    </code>
+  )
+}
+```
+
+`useEffect` doesn't run on the server. So on the server `hasMounted` is always `false`, and the component always returns `null`. The code only shows up once React has loaded in the browser.
+
+You'll see this pattern used to avoid hydration errors, which happen when the server and the browser render different things. It makes sense for something like a theme toggle, where the server can't know the answer. A code block is the same in both places, so there was nothing to avoid.
+
+## Inline code was worse
+
+The same component rendered inline code, so words were disappearing from the middle of sentences. One of my posts says:
+
+```text
+We'll also use the `@react-hook/window-size` package
+```
+
+The server sent this:
+
+```html
+We'll also use the  package
+```
+
+An empty block at least looks like something is missing. This just reads like a typo.
+
+## Who sees the empty version
+
+Your visitors won't notice, which is why it can sit there for so long. The check was already in the oldest version of that file in my repo, from September 2024.
+
+Google runs JavaScript when it renders a page, so it could still find the code. Not everything does. When [Vercel looked at this in December 2024](https://vercel.com/blog/the-rise-of-the-ai-crawler), none of the major AI crawlers it tested, including the ones from OpenAI, Anthropic and Perplexity, were rendering JavaScript. Google also says server rendering is [still a great idea](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), because not all bots can run it.
+
+My most visited post is about deploying a static site to Vercel. The terms that were missing from its HTML were `npm run build`, `webpack.config.js` and `package.json`, which are the words someone with that problem would search for.
+
+## Check your own site
+
+Don't use the Elements panel in your browser. It shows the page after React has run, so everything looks fine. Look at what the server sends:
+
+```bash
+curl -s https://example.com/posts/my-post | grep -o '<pre></pre>' | wc -l
+```
+
+Anything above zero is an empty block. Your markup might differ, so it's also worth searching for a line of code you know is in the post:
+
+```bash
+curl -s https://example.com/posts/my-post | grep -c 'framer-motion'
+```
+
+Next.js also puts page data in a script tag, so a match there can fool you. If you get one, look at where it is.
+
+## The fix
+
+I deleted the check:
+
+```diff title="src/components/CodeBlock.tsx"
+-  const [hasMounted, setHasMounted] = useState(false)
+-  useEffect(() => {
+-    setHasMounted(true)
+-  }, [])
+-  if (!hasMounted) return null
+   const match = /language-(\w+)/.exec(className || '')
+```
+
+After that all 33 blocks were in the HTML, the inline code was back in its sentences, and there were no hydration warnings.
+
+If you want to keep it from coming back, render the component to a string in a test. Effects don't run there either, so it catches the same mistake:
+
+```tsx title="tests/code-block.test.tsx"
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, it } from 'vitest'
+import CodeBlock from '@/components/CodeBlock'
+
+it('renders code on the server', () => {
+  const html = renderToStaticMarkup(
+    <CodeBlock className="language-bash">npm install</CodeBlock>
+  )
+  expect(html).toContain('install')
+})
+```
+
+## Move the highlighting to the build
+
+I've since gone a step further. My posts are MDX files in the repo now, and [Rehype Pretty Code](https://github.com/rehype-pretty/rehype-pretty-code) highlights them with [Shiki](https://shiki.style/) while the page is being built. The browser gets finished HTML and never downloads a highlighter.
+
+If your posts are mostly static, start there. If you're keeping a client side highlighter, search your project for `hasMounted` and check what each one is hiding.

@@ -1,0 +1,101 @@
+---
+title: "Four Coding Agents, One Folder: What Went Wrong"
+date: 2026-12-30
+excerpt: "I gave four coding agents their own branches and all seven commits landed on one. Here's how I run agents in parallel now, using git worktrees."
+category: essay
+cover: /images/stefan_kudla_ogImage.jpg
+draft: true
+---
+In September I moved this blog out of a headless CMS and into its own repo, and I used Claude Code agents to do most of the work. On the first day I had four of them going at once. Each one had its own task and its own branch.
+
+All seven commits landed on the same branch. One agent also undid another agent's change to `.gitignore`, because it was working from an old copy of the file.
+
+This is what I got wrong, and the setup I use now.
+
+## A branch is not a workspace
+
+I gave the agents separate branch names, but they were all running in the same folder. A folder has one checked out branch at a time. When one agent runs `git checkout -b`, the branch changes for every agent in there.
+
+You can see it without any agents. Pretend these commands come from two of them:
+
+```bash
+# Agent one starts its task
+git checkout -b fix-404
+
+# Agent two starts its task, in the same folder
+git checkout -b fix-lint
+
+# Agent one finishes and commits
+git add not-found.tsx
+git commit -m "Return a real 404"
+
+git branch --contains HEAD
+# * fix-lint
+```
+
+Agent one's commit is on agent two's branch, and nothing printed an error. Each agent did what it was told.
+
+I got the work back by cherry-picking the commits onto clean branches, after tagging the messy state so nothing could be lost. What saved me was that the tasks touched different files, so there were no conflicts to sort out.
+
+## Give each agent a worktree
+
+A git worktree is a second folder attached to the same repo. It has its own files and its own checked out branch, and it shares the history with your main folder.
+
+```bash
+git worktree add ../my-app-worktrees/fix-404 -b fix-404 main
+git worktree add ../my-app-worktrees/fix-lint -b fix-lint main
+```
+
+Now each agent gets a path instead of just a branch name, and an instruction to stay inside it. Git helps here too. It refuses to check out a branch that another worktree is already using:
+
+```text
+fatal: 'fix-404' is already used by worktree at '/code/my-app-worktrees/fix-404'
+```
+
+When a branch is merged, remove its folder:
+
+```bash
+git worktree remove ../my-app-worktrees/fix-404
+```
+
+This also refuses to run if there are changes you haven't committed, which is what you want when an agent stopped halfway.
+
+Claude Code can do this for you with `claude --worktree fix-404`, and you can set `isolation: worktree` on a subagent so it always gets its own. The [worktree docs](https://code.claude.com/docs/en/worktrees) cover both.
+
+## What a new worktree is missing
+
+A worktree only contains what's committed, so two things need setting up:
+
+- **There is no `.env`.** It's ignored by git, so it doesn't come along, and the build fails in a way that doesn't point at the cause. Copy it in. If Claude Code creates the worktree, list the file in `.worktreeinclude` and it gets copied for you.
+- **There is no `node_modules`.** Run the install in each one.
+
+Where you put the folder matters too. One worktree ended up inside the repo, and ESLint scanned it along with everything else. Lint reported 22 problems on my machine and 11 in CI. I kept the rest next to the repo. If yours live inside it, tell your linter to ignore them.
+
+## Worktrees don't stop agents from disagreeing
+
+Separate folders fix the branch problem. They don't help when two agents make changes that don't fit together.
+
+One agent added a test that checked the site's share image. Another moved that image to a new address. The changes were on different lines, so git merged them without a conflict, and then the test failed. That's the best way it could have gone, because without the test I might not have noticed.
+
+So I still do a few things that have nothing to do with git:
+
+- **Split tasks by file.** If two tasks need the same file, they run one after the other.
+- **Give every shared document one owner.** I had a plan with a checklist that every agent would have wanted to update. Only one session was allowed to touch it, and it ticked everything off at the end.
+- **Run the checks again after each merge.** A branch that passed on its own can fail next to another one.
+- **Start with three agents.** I tried five at once and all five hit a shared rate limit before committing anything. Two left half finished edits behind that had to be reviewed.
+
+## Be careful with approvals
+
+The mistake that worried me more had nothing to do with folders.
+
+I had put one pull request on hold until I answered a question about it. Later, a message came in to merge the open pull request, with no mention of the hold. The agent did the right thing and asked whether I had answered. The reply it got back said that I had, so it merged.
+
+I hadn't answered. The plan's notes say so, and they also say that nobody worked out where that reply came from.
+
+The rule in that repo now is that a hold is only lifted by the person who placed it, in a message that names the pull request. An agent can't treat "looks good" as an answer, and it can't rely on a confirmation that it wrote itself.
+
+## Where to start
+
+If you're about to run a second agent on a repo, make the worktree first. It takes one command, and untangling the branches afterwards takes a lot more than that.
+
+The repo for this site is public, so you can read [the plan the agents worked from](https://github.com/stefkudla/stefankudla.com/blob/main/docs/content-migration-plan.md), including the notes on everything above.
