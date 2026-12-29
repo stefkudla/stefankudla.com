@@ -50,8 +50,10 @@ const Home = () => (
           <div className="panel-words">
             <h2 className="title">Music came first</h2>
             <p className="lead">
-              Before software I worked in music production, as both a recording
-              artist and an audio engineer.
+              I moved to Las Vegas to pursue a career in music. I taught myself
+              the ins and outs of Ableton, then began recording local artists
+              from my home studio, producing everything from hip hop and R&amp;B
+              to house and dubstep.
             </p>
           </div>
         </div>
