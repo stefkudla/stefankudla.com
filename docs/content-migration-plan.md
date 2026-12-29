@@ -3,8 +3,8 @@
 Moving site content out of Cosmic and into the repo as MDX, so posts can be drafted,
 reviewed and published by an agent through a pull request.
 
-**Status:** in progress · **26 / 38 tasks complete** · Stages 0–3 done but for T-16; **the eleven posts are in the repo**
-**Last updated:** 2026-09-05
+**Status:** in progress · **33 / 38 tasks complete** · Stages 0–3 done; **the eleven posts are in the repo**
+**Last updated:** 2026-12-29
 **Verified against:** commit `4f7daab`, Cosmic bucket `stefankudlacom-production`, live site
 
 > **The pipeline is finished and the 2026-09-04 wave is merged:** schema and loader (T-12),
@@ -26,7 +26,10 @@ reviewed and published by an agent through a pull request.
 
 ### Work in flight
 
-**Nothing is in flight.** Everything ticked below is merged to `main` and deployed.
+**The redesign is in flight** on `claude/project-thread-1i63hs` (2026-12-29). It ticks T-16, T-21,
+T-22, T-24, T-28, T-30 and T-32, and drafts T-29 for Stefan's approval. No code reads Cosmic any
+more, so only T-23 stands between the site and closing the bucket, and that is Stefan's. The rest
+of this section predates the redesign.
 
 **The migration's point is done: all eleven posts are repo-local MDX and Cosmic no longer serves
 a post.** `/posts/[slug]` reads `content/posts/` alone, `asCosmicShape` survives only as an
@@ -1115,7 +1118,8 @@ Ordered by real dependency, not by report order.
     note resolves against the *posts* image directory and 404s visibly. A note that needs its
     own images is a post — say so in T-18.
 
-- [ ] **T-16 · Feed**
+- [x] **T-16 · Feed** — done 2026-12-29 in the redesign
+  > `src/app/feed.xml/route.ts`, `src/lib/feed.ts`.
   Full content, not excerpts. Posts and notes merged, `<category>` distinguishing them.
 
   > **The feed carries full post bodies, and four posts now contain `<video>` (D-05).** Most
@@ -1259,7 +1263,8 @@ Ordered by real dependency, not by report order.
     The Zod schema only requires non-empty, so they import and build cleanly. **Imported
     verbatim and handed back** — excerpts are Stefan's voice, the same class as T-29 and D-03.
 
-- [ ] **T-21 · Sitemap, redirects and JSON-LD**
+- [x] **T-21 · Sitemap, redirects and JSON-LD** — done 2026-12-29 in the redesign
+  > Pages other than posts have no `lastmod`, because nothing in the repo records when they changed. `/publications` goes to `/#publications` and `/tools` to `/projects`.
   - Real per-URL `lastmod` from `updated ?? date`. Drop `changefreq` and the uniform
     `priority: 0.7` — every current entry carries the build timestamp, which search engines
     discount.
@@ -1273,7 +1278,8 @@ Ordered by real dependency, not by report order.
     remains, and the JSON-LD from T-28 validates.
   - *Blocked by: nothing — T-20 is done and D-07 is answered.*
 
-- [ ] **T-22 · Cut the remaining Cosmic surfaces**
+- [x] **T-22 · Cut the remaining Cosmic surfaces** — done 2026-12-29 in the redesign
+  > The bucket and its environment variables on Vercel are untouched.
   Not in the original plan, and required before the bucket can be cancelled. After T-20 the
   posts are local but Cosmic still serves the OG image, the header badge, and three pages.
   - ~~`src/components/Meta.tsx:51,59` — hardcoded imgix OG image on every non-post page.~~
@@ -1298,7 +1304,8 @@ Ordered by real dependency, not by report order.
 
 ### Stage 5 · Cleanup
 
-- [ ] **T-24 · Delete dead components**
+- [x] **T-24 · Delete dead components** — done 2026-12-29 in the redesign
+  > The ten sections and the components only they used. Some other unused components remain.
   Ten section components are defined and never imported: `AboutMeSection`, `BrewSection`,
   `ContactSection`, `FeaturedSection`, `ImageMarquee`, `ProjectsSection`, `SetupSection`,
   `ToolboxSection`, `TopTracksSection`, `WritingsSection`. An agent reading this repo finds ten
@@ -1356,7 +1363,8 @@ back.
     static route resolves to the local file, and the card renders in a validator.
   - *Blocked by: nothing*
 
-- [ ] **T-28 · JSON-LD graph**
+- [x] **T-28 · JSON-LD graph** — done 2026-12-29 in the redesign
+  > `siteGraph`, `pageGraph` and `blogPosting` in `src/lib/structured-data.ts`. References are tested; Google's Rich Results Test has not been run.
   The site has **zero** structured data today. Build the graphs as pure functions returning plain
   objects, with a small component serialising them — testable without rendering a page. Escape
   `<` as `\u003c` in the serialised JSON.
@@ -1381,6 +1389,7 @@ back.
     still exists)*
 
 - [ ] **T-29 · Page descriptions at a usable length**
+  > Drafted 2026-12-29 in the redesign, and the length is now enforced. Waiting on Stefan's approval.
   Five of the six static descriptions are 18–45 characters. They are accurate and far too thin —
   too thin to earn a click, and too thin to tell an assistant anything it can repeat. Target
   ~155.
@@ -1391,7 +1400,8 @@ back.
   - **Done when:** all six are Stefan-approved, unique site-wide, and 120–165 characters.
   - *Blocked by: nothing to draft — Stefan's approval to land*
 
-- [ ] **T-30 · `/llms.txt` and `/llms-full.txt`**
+- [x] **T-30 · `/llms.txt` and `/llms-full.txt`** — done 2026-12-29 in the redesign
+  > `src/lib/llms.ts`.
   Per llmstxt.org. Rendered from the content layer, so they can never say something the site does
   not — no second copy of any fact.
   - `/llms.txt`: one-line description, key facts (email, location, links), a `## Pages` list of
@@ -1424,7 +1434,8 @@ back.
     `Sitemap:` line survives, and `/` is still allowed for the wildcard.
   - *Blocked by: nothing*
 
-- [ ] **T-32 · Metadata guard test**
+- [x] **T-32 · Metadata guard test** — done 2026-12-29 in the redesign
+  > `tests/descriptions.test.ts`, beside the canonical tests.
   The cross-cutting half of the playbook's test list — what none of the tickets above owns alone.
   - Every route in the manifest has a unique path, title and description.
   - The homepage title is pinned **exactly**: `Stefan Kudla | Software Engineer in Las Vegas`.
@@ -1696,3 +1707,4 @@ Append a line whenever a task completes or the plan changes. Newest last.
 | 2026-09-05 | Stefan | **D-07 answered: no 301.** Split to keep a "maybe" from blocking the decommission — **D-07a** decides the existing page (static + `noindex` + out of the sitemap, no redirect, no deletion) so **T-21 can proceed**; **D-07b** writes the Las Vegas local-SEO idea up as **T-38**, a proposal with an honest recommendation against it. |
 | 2026-09-05 | Stefan | **D-10 answered: reshoot.** Now **T-37**, flagged high-stakes — 69% of blog traffic, and the post's anchor IDs are linked from outside, so headings must not be reworded while replacing images. |
 | 2026-09-05 | Stefan | **D-03: drafts requested.** Material supplied (Euronet Worldwide, MoolahPlay on the Ren platform, Las Vegas, repositioning toward agentic engineering). Candidates go in T-05's PR body; **the pick is Stefan's and T-05 does not merge without it.** |
+| 2026-12-29 | Claude | **Redesign** on `claude/project-thread-1i63hs`: new layout and a 3D homepage. Lands **T-16, T-21, T-22, T-24, T-28, T-30, T-32** and drafts **T-29**. The bio lives once in `src/lib/profile.ts`, read by the drawer and `/about` (D-06). |

@@ -1,90 +1,50 @@
 'use client'
 
-import { useState, useEffect, useRef, SetStateAction, Dispatch } from 'react'
-import { useIntersectionObserver } from '@/utils/TableOfContents'
-import cn from 'classnames'
-import useScrollCounter from '@/hooks/useScrollCounter'
+import { useEffect, useState } from 'react'
 
-interface Section {
-  topic: string
-  heading: string
-  isActive: boolean
-}
-
-type SetActiveId = Dispatch<SetStateAction<unknown>>
-
-type TableofContentsProps = {
-  wrapperClassNames?: string
-}
-
-const TableOfContents = ({ wrapperClassNames }: TableofContentsProps) => {
-  const [sections, setSections] = useState<Section[]>([])
-  const [activeId, setActiveId] = useState()
-  const refs = useRef<{ [index: number]: HTMLLIElement }>({})
-  useScrollCounter(2)
-
-  useIntersectionObserver(setActiveId as SetActiveId)
+/** The post's `h2`s, with the one being read marked. */
+const TableOfContents: React.FC = () => {
+  const [sections, setSections] = useState<{ id: string; text: string }[]>([])
+  const [active, setActive] = useState('')
 
   useEffect(() => {
-    const els: HTMLElement[] = Array.from(document.querySelectorAll('h2'))
-    const allSections =
-      els?.map((el: HTMLElement, index: number) => {
-        return {
-          topic: el?.getAttribute('id')!,
-          heading: el?.innerText,
-          isActive: index === 0,
-        }
-      }) || []
-    setSections(allSections)
+    const headings = [
+      ...document.querySelectorAll<HTMLElement>('.prose-body h2[id]'),
+    ]
+    setSections(headings.map(({ id, innerText }) => ({ id, text: innerText })))
+
+    const mark = () => {
+      const passed = headings.filter(
+        heading => heading.getBoundingClientRect().top < innerHeight * 0.35
+      )
+      setActive((passed.at(-1) ?? headings[0])?.id ?? '')
+    }
+    mark()
+    addEventListener('scroll', mark, { passive: true })
+    return () => removeEventListener('scroll', mark)
   }, [])
 
   return (
-    <div
-      className={cn(
-        'xl:absolute xl:h-full z-10 hidden lg:block pl-2',
-        wrapperClassNames
-      )}
+    <nav
+      aria-labelledby="toc-title"
+      className="toc sticky top-[var(--header)] max-h-[calc(100vh-var(--header))] overflow-y-auto px-[var(--gutter)] py-14"
     >
-      <nav
-        aria-label="Table of contents"
-        className="lg:h-screen max-w-full lg:sticky lg:top-12 text-sm z-20 text-gray-500 dark:text-dark-gray-500 px-0 lg:w-[260px]"
-      >
-        <span className="hidden lg:block text-xs py-1 px-2  uppercase font-bold text-card-border mb-0 font-oswald">
-          Table of contents
-        </span>
-        <ul className="flex lg:flex-col items-center lg:items-start w-full max-w-xl mx-auto gap-x-4 lg:gap-x-0 py-2 lg:py-4 whitespace-nowrap lg:whitespace-normal bg-back-subtle rounded-lg px-1">
-          {sections
-            .filter(section => section.topic !== null)
-            ?.map((section: Section, index: number) => {
-              const getRef = (element: HTMLLIElement) => {
-                refs.current[index] = element
-              }
-
-              return (
-                <li
-                  key={section.topic + index}
-                  ref={getRef}
-                  className={cn(
-                    '-full',
-                    activeId === section.topic
-                      ? 'text-fore-primary font-bold'
-                      : ''
-                  )}
-                >
-                  <a
-                    href={`#${section.topic}`}
-                    className={cn(
-                      'py-2 px-3 hover:text-fore-primary cursor-pointer w-full block transition-transform'
-                    )}
-                  >
-                    {section.heading}
-                  </a>
-                </li>
-              )
-            })}
-        </ul>
-      </nav>
-    </div>
+      <h2 id="toc-title" className="mb-4 font-semibold">
+        On this page
+      </h2>
+      <ul>
+        {sections.map(({ id, text }) => (
+          <li key={id}>
+            <a
+              href={`#${id}`}
+              aria-current={id === active ? 'location' : undefined}
+            >
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }
 

@@ -77,6 +77,27 @@ const run = async () => {
     )
   }
 
+  const files = [
+    ['/feed.xml', '<rss version="2.0"'],
+    ['/llms.txt', '## Posts'],
+    ['/llms-full.txt', '## Work history'],
+    ['/sitemap.xml', '<loc>https://stefankudla.com/about</loc>'],
+  ]
+  for (const [route, phrase] of files) {
+    const response = await fetch(`${base}${route}`)
+    const body = await response.text()
+    check(
+      response.ok && body.includes(phrase),
+      `${route} returned ${response.status} without "${phrase}"`
+    )
+    if (route === '/llms-full.txt') continue
+    // Each lists all the old posts, and none of them the noindexed page.
+    for (const slug of legacy.postSlugs) {
+      check(body.includes(`/posts/${slug}`), `${route} is missing ${slug}`)
+    }
+    check(!body.includes('/services<'), `${route} lists /services`)
+  }
+
   const unknown = await fetch(`${base}/posts/does-not-exist-xyz`)
   check(
     unknown.status === 404,

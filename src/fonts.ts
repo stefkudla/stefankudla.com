@@ -1,25 +1,20 @@
-import { IBM_Plex_Sans, IBM_Plex_Mono, PT_Sans } from 'next/font/google'
+import { Archivo, IBM_Plex_Mono } from 'next/font/google'
 
-export const nunitoSans = PT_Sans({
+/** Every word on the site. The width axis is what sets headings apart. */
+export const archivo = Archivo({
   display: 'swap',
-  weight: ['400', '700'],
   subsets: ['latin'],
-  variable: '--font-nunito-sans',
+  axes: ['wdth'],
+  variable: '--font-archivo',
   fallback: ['system-ui', 'arial'],
 })
 
-export const oswald = IBM_Plex_Sans({
-  display: 'swap',
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
-  variable: '--font-oswald',
-  fallback: ['system-ui', 'arial'],
-})
-
+/** Code, and only code. */
 export const ibmPlexMono = IBM_Plex_Mono({
   display: 'swap',
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '600'],
   subsets: ['latin'],
-  variable: '--font-mono',
-  fallback: ['system-ui', 'arial'],
+  variable: '--font-plex-mono',
+  preload: false,
+  fallback: ['ui-monospace', 'monospace'],
 })

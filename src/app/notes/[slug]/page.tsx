@@ -1,6 +1,4 @@
 import { notFound } from 'next/navigation'
-import BlogLayout from '@/components/BlogLayout'
-import SectionWrapper from '@/components/SectionWrapper'
 import MdxBody from '@/components/MdxBody'
 import DateFormat from '@/components/Date'
 import Author from '@/components/Author'
@@ -40,27 +38,20 @@ const NotePage = async ({ params }: PageProps) => {
   }
 
   return (
-    <BlogLayout>
-      <SectionWrapper as="div" fullWidth>
-        <article className="container mx-auto max-w-3xl px-4">
-          <div className="flex flex-col gap-y-3 py-8">
-            <span className="font-oswald text-card-border uppercase font-semibold text-xs md:text-sm">
-              <DateFormat
-                dateString={note.frontmatter.date}
-                formatStyle="MMM dd, yyyy"
-              />
-            </span>
-            {note.frontmatter.title && (
-              <h1 className="text-2xl sm:text-3xl md:text-4xl text-fore-primary">
-                {note.frontmatter.title}
-              </h1>
-            )}
-          </div>
-          <MdxBody slug={note.slug} body={note.body} />
-          <Author />
-        </article>
-      </SectionWrapper>
-    </BlogLayout>
+    <article className="sheet page-head">
+      <p className="text-fore-subtle">
+        <DateFormat
+          dateString={note.frontmatter.date}
+          formatStyle="MMM dd, yyyy"
+        />
+      </p>
+      {/* An untitled note still needs a heading, for anyone not looking at it. */}
+      <h1 className={note.frontmatter.title ? 'title mb-8 mt-4' : 'sr-only'}>
+        {noteTitle(note)}
+      </h1>
+      <MdxBody slug={note.slug} body={note.body} />
+      <Author />
+    </article>
   )
 }
 

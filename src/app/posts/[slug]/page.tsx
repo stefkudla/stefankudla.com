@@ -1,33 +1,17 @@
 import { notFound } from 'next/navigation'
 import MdxBody from '@/components/MdxBody'
 import PostHeader from '@/components/PostHeader'
-import { getAllPosts, getPost, type Post } from '@/lib/content'
+import { getAllPosts, getPost } from '@/lib/content'
 import Author from '@/components/Author'
 import TableOfContents from '@/components/TableOfContents'
-import BlogLayout from '@/components/BlogLayout'
-import SectionWrapper from '@/components/SectionWrapper'
 import { postMetadata } from '@/lib/metadata'
 import Breadcrumbs from '@/components/Breadcrumbs'
-import { SITE_URL, type Crumb } from '@/lib/structured-data'
+import JsonLd from '@/components/JsonLd'
+import { blogPosting, SITE_URL, type Crumb } from '@/lib/structured-data'
 import { resolveImage } from '@/lib/images'
 import { countHeadings, TOC_MIN_HEADINGS } from '@/lib/headings'
 
 type PageProps = { params: Promise<{ slug: string }> }
-
-/**
- * `PostHeader` still takes the Cosmic object shape. T-22 owns the remaining
- * Cosmic surfaces, so the adapter stays until the component itself moves.
- */
-const asCosmicShape = (post: Post) => ({
-  title: post.frontmatter.title,
-  created_at: post.frontmatter.date,
-  metadata: {
-    cover_image: {
-      imgix_url: resolveImage(post.slug, post.frontmatter.cover).src,
-    },
-    category: { title: post.frontmatter.category },
-  },
-})
 
 export async function generateStaticParams() {
   // Drafts render on request but are never prerendered, which is what keeps
@@ -76,24 +60,26 @@ const Post = async ({ params }: PageProps) => {
   ]
 
   return (
-    <BlogLayout>
-      <SectionWrapper as="div" fullWidth>
-        <article className="w-full">
-          <div className="relative w-full flex">
-            {showToc && <TableOfContents />}
-            <div className="container mx-auto max-w-3xl px-4">
-              <Breadcrumbs
-                crumbs={crumbs}
-                pageUrl={`${SITE_URL}/posts/${slug}`}
-              />
-              <PostHeader post={asCosmicShape(post)} />
-              <MdxBody slug={post.slug} body={post.body} />
-              <Author />
-            </div>
-          </div>
-        </article>
-      </SectionWrapper>
-    </BlogLayout>
+    <article className="sheet pt-[calc(var(--header)+2.5rem)]">
+      <div className="px-[var(--gutter)] pb-10 lg:pb-14">
+        <Breadcrumbs crumbs={crumbs} pageUrl={`${SITE_URL}/posts/${slug}`} />
+        <PostHeader frontmatter={post.frontmatter} />
+      </div>
+      <div className="border-t border-line lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+        <div className="max-lg:hidden">{showToc && <TableOfContents />}</div>
+        <div className="min-w-0 border-line px-[var(--gutter)] py-10 lg:border-l lg:py-14">
+          <MdxBody slug={post.slug} body={post.body} />
+          <Author />
+        </div>
+      </div>
+      <JsonLd
+        data={blogPosting({
+          slug,
+          frontmatter: post.frontmatter,
+          image: resolveImage(slug, post.frontmatter.cover).src,
+        })}
+      />
+    </article>
   )
 }
 

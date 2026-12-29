@@ -1,42 +1,30 @@
-import Layout from '@/components/Layout'
-import SectionWrapper from '@/components/SectionWrapper'
-import { getObjectsByType, getSingleObjectByType } from '@/lib/cosmic'
+import ContactBand from '@/components/ContactBand'
+import PageGraph from '@/components/PageGraph'
+import PageHead from '@/components/PageHead'
+import ProjectList from '@/components/ProjectList'
 import { pageMetadata } from '@/lib/metadata'
-import { Project, ProjectPageData } from '@/types/project'
-import ProjectsGrid from './projects-grid'
-
-export const revalidate = 5
 
 export const metadata = pageMetadata({
   title: 'Projects | Stefan Kudla',
-  description: 'The work of Stefan Kudla',
+  description:
+    'Web applications by Stefan Kudla: Sitemap Compare, a free tool to compare XML sitemaps, and My Alculator, a mobile-first app built with Vue.js and Laravel.',
   url: 'https://stefankudla.com/projects',
 })
 
-const Projects = async () => {
-  const singlePageData: ProjectPageData = ((await getSingleObjectByType({
-    type: 'projects-page',
-    slug: 'projects',
-  })) || [])[0]
-  const dynamicData: Project[] = (await getObjectsByType('projects')) || []
-
-  return (
-    <Layout>
-      <SectionWrapper
-        classNames="!py-0 bg-gradient-to-b from-back-primary via-back-subtle to-back-secondary"
-        innerPadding
-        fullWidth
-      >
-        <div className="max-w-screen-xl mx-auto flex flex-col items-start w-full text-start gap-y-6 py-20 px-4 lg:px-0">
-          <h1 className="font-oswald font-bold">{singlePageData.title}</h1>
-          <p className="text-lg max-w-md text-fore-subtle font-bold">
-            {singlePageData.metadata.subheading}
-          </p>
-          <ProjectsGrid dynamicData={dynamicData} />
-        </div>
-      </SectionWrapper>
-    </Layout>
-  )
-}
+const Projects = () => (
+  <>
+    <PageHead title="Projects">
+      A collection of my professional work, ranging from website design and
+      development to web applications and UI/UX design.
+    </PageHead>
+    <div className="section">
+      <div className="sheet">
+        <ProjectList detailed />
+      </div>
+    </div>
+    <ContactBand />
+    <PageGraph metadata={metadata} type="CollectionPage" crumb="Projects" />
+  </>
+)
 
 export default Projects
