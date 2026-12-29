@@ -31,8 +31,11 @@ void main() {
   vec2 cell = aCell.xy;
   float d = length(cell);
   float toWave = stagger(clamp(uAct, 0., 1.));
-  float toCard = stagger(clamp((uAct - 1.) / .72, 0., 1.));
-  float sunk = ease(clamp((uAct - 1.71 - aCell.z * .07) / .2, 0., 1.));
+  float toCard = stagger(clamp((uAct - 1.) / .68, 0., 1.));
+  // Once the real card has formed on top, they all go down together, so none
+  // can come up through it.
+  float printed = ease(clamp((uAct - 1.68) / .09, 0., 1.));
+  float sunk = ease(clamp((uAct - 1.76) / .15, 0., 1.));
 
   // The valley. Columns between the viewer and the mark stay low.
   float skyline = smoothstep(7., 26., d) * pow(aCell.z, 3.5) * 9.;
@@ -52,12 +55,13 @@ void main() {
   vec2 q = abs(cell) - half_ + 1.2;
   float inside = 1. - step(1.2, length(max(q, 0.)) + min(max(q.x, q.y), 0.));
   float chip = step(abs(cell.x + 7.), 1.6) * step(abs(cell.y + .5), 1.1);
-  float card = mix(.04 + swell * .12 + ring * .7, 1.1 + chip * .3, inside);
+  float card = mix(.04 + swell * .12 + ring * .7, 1.1 + chip * .3 * (1. - printed), inside);
 
   card = mix(card, .04 + swell * .12, sunk * inside);
 
   float h = mix(mix(valley, wavy, toWave), card, toCard);
   float near = exp(-dot(cell - uPointer.xy, cell - uPointer.xy) * .07) * uPointer.z;
+  near *= 1. - inside * toCard;
   h += near * mix(1.5, .35, toCard);
 
   float solid = inside * toCard * (1. - sunk);
@@ -72,7 +76,7 @@ void main() {
   vHeight = (position.y + .5) * h;
   // The card's own light on the floor below it.
   vec2 past = max(abs(cell - vec2(0., 2.)) - vec2(8., 4.), 0.);
-  float under = .5 * exp(-dot(past, past) * .05) * smoothstep(1.72, 2., uAct);
+  float under = .5 * exp(-dot(past, past) * .05) * smoothstep(1.78, 2., uAct);
   float wash = ring * .9 * exp(-d * .02);
   vLit = clamp(mix(mix(wash, played, toWave), max(max(inside * (1. - chip) * (1. - sunk), wash * .55), under), toCard) + near * .18, 0., 1.);
   vChip = inside * chip * toCard * (1. - sunk);

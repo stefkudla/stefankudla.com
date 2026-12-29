@@ -4,6 +4,7 @@
  * one for color and one for how the surface takes the light.
  */
 import * as THREE from 'three'
+import { LOGO_MARK } from '@/lib/logo'
 
 // A bank card's proportions, just inside the columns' outline.
 const WIDTH = 22.8
@@ -11,6 +12,8 @@ const HEIGHT = WIDTH / 1.586
 const CORNER = 0.85
 const THICK = 0.26
 const BEVEL = 0.07
+// How high its back is while its face is just above the columns' tops.
+const FLUSH = 2.6 - THICK - BEVEL + 0.04
 const PIXELS = 1536 // across the face
 const UNIT = PIXELS / WIDTH
 
@@ -49,8 +52,8 @@ const drawFace: Draw = (c, paint) => {
     c.fillRect(x, (h - tall) / 2, 0.17, tall)
   }
 
-  // The chip: a plate, then the gaps between its contacts.
-  const chip = { x: 2.55, y: 5.35, w: 3.1, h: 2.4 }
+  // The chip: a plate over the columns' own, then the gaps between its contacts.
+  const chip = { x: 2.85, y: 5.49, w: 3.1, h: 2.4 }
   paint('#dfe6f7', finish(0.2, 0.9))
   c.beginPath()
   c.roundRect(chip.x, chip.y, chip.w, chip.h, 0.42)
@@ -77,12 +80,12 @@ const drawFace: Draw = (c, paint) => {
   c.lineCap = 'round'
   for (const r of [0.55, 1, 1.45]) {
     c.beginPath()
-    c.arc(6.15, 6.55, r, -0.75, 0.75)
+    c.arc(6.45, 6.69, r, -0.75, 0.75)
     c.stroke()
   }
 
   c.font = `600 1.05px ${getComputedStyle(document.body).fontFamily}`
-  c.fillText('Stefan Kudla', 2.5, h - 1.75)
+  c.fillText('Stefan Kudla', 2.85, h - 1.75)
 }
 
 /** Runs the drawing twice: once in its colors, once in its surfaces. */
@@ -124,7 +127,45 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c)
 }
 
-export const createCard = (envMap: THREE.Texture) => {
+const BLUR = 24 // room around the mark's shadow, in the logo's units
+
+/** The mark's soft shadow, for the card's face. `scale` is the mark's own. */
+const createShadow = (scale: number, [originX, originY]: [number, number]) => {
+  const width = LOGO_MARK.width + BLUR * 2
+  const height = LOGO_MARK.height + BLUR * 2
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * 2)
+  canvas.height = Math.round(height * 2)
+  const context = canvas.getContext('2d')!
+  // Drawn off the canvas, so that only its shadow lands on it.
+  context.shadowColor = '#020a2c'
+  context.shadowBlur = 22
+  context.shadowOffsetX = canvas.width * 2
+  context.setTransform(2, 0, 0, 2, BLUR * 2 - canvas.width * 2, BLUR * 2)
+  context.fill(new Path2D(LOGO_MARK.s))
+  context.fill(new Path2D(LOGO_MARK.k))
+  const map = new THREE.CanvasTexture(canvas)
+  const material = new THREE.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  })
+  const geometry = new THREE.PlaneGeometry(width * scale, height * scale)
+  geometry.translate(
+    (LOGO_MARK.width / 2 - originX) * scale,
+    (originY - LOGO_MARK.height / 2) * scale,
+    0
+  )
+  return { mesh: new THREE.Mesh(geometry, material), map, material }
+}
+
+/** `scale` and `origin` are the mark's, so its shadow matches it. */
+export const createCard = (
+  envMap: THREE.Texture,
+  scale: number,
+  origin: [number, number]
+) => {
   const geometry = new THREE.ExtrudeGeometry(outline(), {
     depth: THICK,
     bevelThickness: BEVEL,
@@ -151,6 +192,7 @@ export const createCard = (envMap: THREE.Texture) => {
     emissiveIntensity: 0.66,
     envMap,
     toneMapped: false,
+    transparent: true,
   })
   const edge = new THREE.MeshStandardMaterial({
     color: 0x6ea0ff,
@@ -158,19 +200,29 @@ export const createCard = (envMap: THREE.Texture) => {
     roughness: 0.25,
     envMap,
     toneMapped: false,
+    transparent: true,
   })
   const mesh = new THREE.Mesh(geometry, [face, edge])
+  const shadow = createShadow(scale, origin)
+  shadow.mesh.renderOrder = 1
+  mesh.add(shadow.mesh)
   const turn = new THREE.Euler()
 
   return {
     mesh,
-    /** Lifts the card out of the columns, and tips it toward the pointer. */
+    /**
+     * The card fades in as the top of the finished block of columns, lifts
+     * straight off it, and only then tips toward the viewer and the pointer.
+     */
     place(act: number, time: number, x: number, y: number) {
-      const up = smooth((act - 1.7) / 0.3)
-      mesh.visible = act > 1.68
+      const shown = smooth((act - 1.68) / 0.09)
+      const lift = smooth((act - 1.76) / 0.24)
+      const up = smooth((act - 1.83) / 0.17)
+      mesh.visible = shown > 0
+      face.opacity = edge.opacity = shown
       mesh.position.set(
         0,
-        2 + up * (3.2 + 0.3 * Math.sin(time * 0.8)),
+        FLUSH + lift * (5.2 - FLUSH) + 0.25 * Math.sin(time * 0.8),
         up * 0.6
       )
       turn.set(
@@ -181,10 +233,26 @@ export const createCard = (envMap: THREE.Texture) => {
       mesh.quaternion.setFromEuler(turn)
       mesh.updateMatrixWorld()
     },
-    /** Where the mark sits on the card right now. */
-    seat: (target: THREE.Vector3) => mesh.localToWorld(target.copy(MARK)),
+    /** Where the mark belongs right now, `gap` above its place on the card. */
+    seat(target: THREE.Vector3, gap: number) {
+      // Its shadow spreads and fades with height, and closes in as it lands.
+      const drop = 0.12 + gap * 0.22
+      shadow.mesh.position.set(MARK.x + drop, MARK.y - drop, MARK.z + 0.01)
+      shadow.mesh.scale.setScalar(1 + gap * 0.05)
+      shadow.material.opacity = 0.6 * face.opacity * Math.max(0, 1 - gap / 4)
+      return mesh.localToWorld(target.copy(MARK).setZ(MARK.z + gap))
+    },
     destroy() {
-      for (const item of [map, surface, envMap, face, edge]) item.dispose()
+      for (const item of [
+        map,
+        surface,
+        envMap,
+        face,
+        edge,
+        shadow.map,
+        shadow.material,
+      ])
+        item.dispose()
     },
   }
 }

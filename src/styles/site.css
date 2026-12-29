@@ -667,13 +667,38 @@ a.cell:focus-visible {
   background: var(--color-accent);
   color: #fff;
 }
-.band-mark {
+.band-art {
   position: absolute;
-  right: -4vw;
-  top: 50%;
-  height: 190%;
-  color: rgb(5 7 15 / 0.14);
-  transform: translateY(-50%);
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.band-line {
+  stroke: color-mix(in srgb, #a9c5ff, var(--color-accent) var(--fade));
+}
+.band-ground {
+  stroke: var(--color-accent);
+}
+.band-solid {
+  stroke: #fff;
+  stroke-width: 1;
+}
+.band-solid path {
+  vector-effect: non-scaling-stroke;
+}
+.band-side {
+  stroke: none;
+}
+.band-side,
+.band-top {
+  fill: var(--color-accent);
+}
+.band-lit-side {
+  fill: #0f45b8;
+}
+.band-lit-top {
+  fill: #fff;
 }
 .band .sheet {
   position: relative;
@@ -686,6 +711,28 @@ a.cell:focus-visible {
 .band .button {
   background: #fff;
   color: var(--color-ink);
+}
+@media (min-width: 900px) {
+  .band-art {
+    left: 42%;
+    width: 58%;
+    overflow: visible;
+  }
+  .band .title {
+    max-width: 9.6em;
+  }
+}
+/* Below the words, where there's no room beside them. */
+@media (max-width: 899px) {
+  .band-art {
+    top: auto;
+    bottom: -2rem;
+    height: 21rem;
+    overflow: visible;
+  }
+  .band .sheet {
+    padding-bottom: 17.5rem;
+  }
 }
 @media (hover: hover) {
   .band .button:hover {

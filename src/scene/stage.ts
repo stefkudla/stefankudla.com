@@ -30,6 +30,7 @@ const SCALE = 11 / 98.5 // the mark stands 11 columns tall
 const STEM_X = 67.98 // the middle of the k's stem, which everything turns around
 const FOOT = 98.5 // the logo's y points down, so its foot is the larger number
 const PLAYHEAD = 0.4 // how much of its width the stem keeps as a playhead
+const EMBLEM = 0.32 // the mark's size on the card
 const FACE = new THREE.Color(0x5b9bff)
 const SIDE = new THREE.Color(0x1d57d8)
 const WHITE = new THREE.Color(0xffffff)
@@ -156,7 +157,10 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 140)
   const environment = studio(renderer, STEEL_LIGHTS)
   const field = createField(reach)
-  const card = createCard(studio(renderer, CARD_LIGHTS))
+  const card = createCard(studio(renderer, CARD_LIGHTS), SCALE * EMBLEM, [
+    STEM_X,
+    FOOT,
+  ])
   scene.add(field.mesh, card.mesh)
 
   // Letters are cut off at the ground, or they'd show between the columns
@@ -251,10 +255,14 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
       pointer.weight
     )
 
-    // The letters sink away to leave the stem as a playhead, then come back.
+    // The letters sink away to leave the stem as a playhead.
     const toWave = smooth(act * 1.5)
-    const toCard = smooth((act - 1.15) / 0.75)
-    const away = toWave * (1 - toCard)
+    const toCard = smooth((act - 1.25) / 0.45)
+    const open = smooth((act - 1.42) / 0.3)
+    // The stem lifts clear of the columns, and the whole mark comes to rest on
+    // the card just as the card does.
+    const rise = 4.5 * smooth((act - 1) / 0.4)
+    const gap = 2.2 * (1 - smooth((act - 1.66) / 0.34))
     card.place(
       act,
       time,
@@ -269,26 +277,28 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     mark.quaternion
       .copy(upright.setFromEuler(yaw))
       .slerp(card.mesh.quaternion, toCard)
-    mark.position.copy(standing).lerp(card.seat(lying), toCard)
-    const size = 1 - toCard * 0.68
+    mark.position.copy(standing)
+    mark.position.y += rise
+    mark.position.lerp(card.seat(lying, gap), toCard)
+    const size = 1 - toCard * (1 - EMBLEM)
     // On the card it's a low emblem, not a block.
     mark.scale.set(size, size, size * (1 - toCard * 0.7))
     if (act < 1) {
-      pieces.s.position.set(-away * 3, -away * 13, 0)
-      pieces.arms.position.set(away * 3, -away * 13, 0)
-      pieces.s.visible = pieces.arms.visible = away < 0.99
+      pieces.s.position.set(-toWave * 3, -toWave * 13, 0)
+      pieces.arms.position.set(toWave * 3, -toWave * 13, 0)
+      pieces.s.scale.x = pieces.arms.scale.x = 1
     } else {
-      // They come back pressed up through the face of the card.
-      const under = -6 * (1 - smooth((act - 1.84) / 0.16))
-      pieces.s.position.set(0, 0, under)
-      pieces.arms.position.set(0, 0, under)
-      pieces.s.visible = pieces.arms.visible = act > 1.84
+      // Now they open out sideways from behind the stem, while it's in the air.
+      pieces.s.position.set(0, 0, 0)
+      pieces.arms.position.set(0, 0, 0)
+      pieces.s.scale.x = pieces.arms.scale.x = Math.max(open, 0.001)
     }
-    pieces.stem.scale.x = 1 - away * (1 - PLAYHEAD)
+    pieces.s.visible = pieces.arms.visible = act < 1 ? toWave < 0.99 : open > 0
+    pieces.stem.scale.x = 1 - toWave * (1 - open) * (1 - PLAYHEAD)
     face.color.lerpColors(FACE, WHITE, toCard)
     side.color.lerpColors(SIDE, SHADE, toCard)
     const beat = 0.8 + 0.25 * Math.exp(-since * 2.2)
-    // The glow stays put, so it's out before the mark leaves for the card.
+    glow.position.y = 5.5 + rise
     glow.material.opacity = beat * (1 - smooth((act - 1.1) / 0.3))
 
     renderer.render(scene, camera)
