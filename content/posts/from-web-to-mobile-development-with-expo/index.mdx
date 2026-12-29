@@ -1,0 +1,72 @@
+---
+title: "I Had Zero Mobile Experience When I Took On a Payments App"
+date: 2026-12-30
+excerpt: "I spent my early career building for the web, then took on leading a digital payments app. Here's how Expo helped me learn mobile and ship."
+category: essay
+cover: /images/stefan_kudla_ogImage.jpg
+draft: true
+---
+I had zero mobile experience when I took on leading the development of a digital payments app.
+
+I'd spent the early part of my career building for the web. Then a white-labeled mobile project opened up at Euronet, and I was a little intimidated by it.
+
+A couple of years later, I love building mobile apps. This is how I got from one to the other, and what I'd point another web developer to first.
+
+## Expo gave me a familiar place to start
+
+Luckily, the project had already been started on [Expo](https://expo.dev). In my head, Expo was something like Next.js, which I'd used a lot. I figured the ecosystem and tooling would help me learn faster and ship sooner, and they did exactly that.
+
+The comparison holds up well if you're coming from the same place. Next.js sits on top of React and takes care of routing, builds and a lot of setup you'd rather not do yourself. Expo does a similar job for React Native. You still write components, props, state and hooks in TypeScript. If you use [Expo Router](https://docs.expo.dev/router/introduction/), your screens even come from the files in a folder.
+
+It doesn't cover everything. A phone app has to be built, signed and submitted to a store, and people keep old versions installed. But I could start with the parts I knew and learn the rest as I went, instead of learning all of it before I could build anything.
+
+## One app, many brands
+
+White labeling means the same app ships under more than one brand. Each brand needs its own name, its own icon and its own app ID. Each one also needs separate environments, so nobody tests against production.
+
+On the web, a lot of that can be decided when a page loads. In a mobile app, things like the name, icon and app ID are part of the build itself.
+
+Expo lets you write the app's config as code, so one project can produce all of those builds. This is a simplified example, not the setup from work:
+
+```js title="app.config.js"
+const brands = {
+  north: { name: 'North Pay', id: 'com.example.north' },
+  south: { name: 'South Pay', id: 'com.example.south' },
+}
+
+const brand = brands[process.env.APP_BRAND]
+if (!brand) throw new Error('Set APP_BRAND to north or south')
+
+const isProduction = process.env.APP_ENV === 'production'
+const id = isProduction ? brand.id : `${brand.id}.staging`
+
+export default {
+  name: isProduction ? brand.name : `${brand.name} (Staging)`,
+  slug: 'pay',
+  icon: `./assets/${process.env.APP_BRAND}/icon.png`,
+  ios: { bundleIdentifier: id },
+  android: { package: id },
+}
+```
+
+Staging gets its own app ID, so it can sit next to the production app on the same phone. The error matters too. A build that stops is much better than one that goes out with the wrong brand on it. Expo's guide to [app variants](https://docs.expo.dev/build-reference/variants/) goes through the rest.
+
+## Letting the workflows do the work
+
+Every brand and every environment multiplies the number of builds, and doing that by hand gets old quickly. I've built CI/CD workflows that handle white labeling, environment separation and automated UI testing, all running agentically at this point.
+
+I wouldn't have known where to start with any of that back then. If you're there now, Expo's guide to [running end-to-end tests in a workflow](https://docs.expo.dev/eas/workflows/examples/e2e-tests/) is a good first one to set up.
+
+## Seeing how people use the app
+
+I rave about EAS Observe in [this video from Expo](https://x.com/expo/status/2137957226577002588), and I mean it. The docs now call it [Expo Observe](https://docs.expo.dev/eas/observe/introduction/). It shows you how your app performs in production, on the phones people actually have.
+
+My detail-obsessed brain just wanted us on the latest version of Expo so I could drop it into our app. I was after the performance numbers, and it did show us the bottlenecks.
+
+Months later, I realized how much it was telling us about the business side too, like what time of day people use the app most. I'd added it for the engineering, and it turned out to be useful well beyond that.
+
+## If you're a web developer looking at mobile
+
+I was intimidated by this project, and I'm glad I took it anyway. If one opens up where you work, you know more than you think. React carries over, TypeScript carries over, and so does everything you've learned about building something people can use.
+
+Start with the [Expo tutorial](https://docs.expo.dev/tutorial/introduction/) and get something running on your own phone.
