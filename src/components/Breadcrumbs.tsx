@@ -15,7 +15,7 @@ const Breadcrumbs: React.FC<{ crumbs: Crumb[]; pageUrl: string }> = ({
   pageUrl,
 }) => (
   <>
-    <nav aria-label="Breadcrumb" className="mb-6">
+    <nav aria-label="Breadcrumb" className="mb-6 min-[900px]:max-w-[62%]">
       <ol className="flex min-w-0 flex-nowrap items-center overflow-hidden text-fore-subtle">
         {crumbs.map((crumb, index) => (
           <li

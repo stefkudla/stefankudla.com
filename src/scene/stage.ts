@@ -9,6 +9,7 @@ import { LOGO_K_PIECES, LOGO_MARK } from '@/lib/logo'
 import { createCard } from './card'
 import { BLUE, createField } from './field'
 import { createRenderer, fitTo, FOV, type Frame } from './renderer'
+import { studio, type Strip } from './studio'
 
 const SCALE = 11 / 98.5 // the mark stands 11 columns tall
 const STEM_X = 67.98 // the middle of the k's stem, which everything turns around
@@ -40,15 +41,6 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c)
 }
 
-/** A light's color, power, size, place and roll. They all face the middle. */
-type Strip = [
-  number,
-  number,
-  [number, number],
-  [number, number, number],
-  number?
-]
-
 const STEEL_LIGHTS: Strip[] = [
   [0xdfe8ff, 9, [2, 12], [-9, 4, 5]],
   [0xdfe8ff, 5, [10, 1.6], [2, 10, 3]],
@@ -66,29 +58,6 @@ const CARD_LIGHTS: Strip[] = [
   [0x5b9bff, 2.5, [3, 14], [-9, 5, -4]],
   [0xdfe8ff, 5, [14, 2], [0, 2, 11]],
 ]
-
-/** A dark studio with a few strip lights, for the metal to reflect. */
-const studio = (renderer: THREE.WebGLRenderer, strips: Strip[]) => {
-  const room = new THREE.Scene()
-  room.background = new THREE.Color(0x05070f)
-  for (const [color, power, size, at, roll = 0] of strips) {
-    const light = new THREE.Mesh(
-      new THREE.PlaneGeometry(...size),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(color).multiplyScalar(power),
-        side: THREE.DoubleSide,
-      })
-    )
-    light.position.set(...at)
-    light.lookAt(0, 0, 0)
-    light.rotateZ(roll)
-    room.add(light)
-  }
-  const generator = new THREE.PMREMGenerator(renderer)
-  const texture = generator.fromScene(room, 0.03).texture
-  generator.dispose()
-  return texture
-}
 
 /** A soft upright glow, drawn once into a small canvas. */
 const glowTexture = () => {

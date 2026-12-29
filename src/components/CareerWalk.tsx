@@ -55,6 +55,13 @@ const CareerWalk: React.FC = () => {
                       {paragraph}
                     </p>
                   ))}
+                  {job.link && (
+                    <p>
+                      <a href={job.link.url} className="text-link">
+                        {job.link.label}
+                      </a>
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

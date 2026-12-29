@@ -74,6 +74,12 @@ export const STUDIO = {
   ],
 }
 
+/** Expo's own post of the video, on X. */
+export const EXPO_VIDEO = {
+  label: 'Watch my EAS Observe video on Expo’s X',
+  url: 'https://x.com/expo/status/2137957226577002588',
+}
+
 export type Job = {
   /** Year and month, like 2024-09. */
   start: string
@@ -84,6 +90,7 @@ export type Job = {
   /** Absent for freelance work, which carries the sk mark instead. */
   logo?: string
   story: string[]
+  link?: { label: string; url: string }
 }
 
 /**
@@ -111,6 +118,7 @@ export const WORK_HISTORY: Job[] = [
       'Then a white-label mobile project opened up, a digital payments app, and I took on leading it with zero mobile experience. I was a little intimidated. Luckily it had already been started on Expo, which felt something like Next.js, so I had a familiar place to start.',
       "A couple of years later I love building mobile apps. I lead a team of engineers on the platform, and I've built CI/CD workflows that handle white labeling, environment separation and automated UI testing, all running agentically. EAS Observe shows us performance bottlenecks, and even what time of day people use the app most.",
     ],
+    link: EXPO_VIDEO,
   },
   {
     start: '2023-11',

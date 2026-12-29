@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import type { City, Layout } from '@/scene/skyline'
 
-const SECONDS = 1.3
+const SECONDS = 2.1
+const TURN = 0.16 // how far a model turns toward the pointer, in radians
 
 const layoutFor = (pathname: string): Layout | null => {
   if (pathname === '/') return null
@@ -42,6 +43,8 @@ const Skyline: React.FC = () => {
   const city = useRef<City | null>(null)
   const move = useRef(1)
   const frame = useRef(0)
+  const yaw = useRef({ now: 0, aim: 0 })
+  const wake = useRef(() => {})
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -61,7 +64,7 @@ const Skyline: React.FC = () => {
         y: height - picture * (wide ? 0.42 : 0.36),
         height: picture,
       })
-      city.current.draw(move.current)
+      city.current.draw(move.current, yaw.current.now)
     }
     const onResize = () => root.current && fillTitle(root.current)
     const resizes = new ResizeObserver(fit)
@@ -75,9 +78,11 @@ const Skyline: React.FC = () => {
     const start = async () => {
       const { createSkyline } = await import('@/scene/skyline')
       if (gone || calm.matches) return
-      city.current = createSkyline(element)
+      city.current = createSkyline(element, () => wake.current())
       if (!city.current) return
       resizes.observe(element)
+      if (process.env.NODE_ENV === 'development')
+        Object.assign(window, { skylineScene: city.current })
       setReady(true)
     }
     const onCalm = () => calm.matches && stop()
@@ -109,18 +114,38 @@ const Skyline: React.FC = () => {
     city.current.arrange(layout, arrived.current ? undefined : 'valley')
     arrived.current = true
     move.current = 0
-    let last = performance.now()
+    let last = 0
     const tick = (now: number) => {
-      move.current = Math.min(
-        1,
-        move.current + Math.min(0.05, (now - last) / 1000) / SECONDS
-      )
+      frame.current = 0
+      const step = Math.min(0.05, (now - last) / 1000)
       last = now
-      city.current?.draw(move.current)
-      if (move.current < 1) frame.current = requestAnimationFrame(tick)
+      move.current = Math.min(1, move.current + step / SECONDS)
+      const turn = yaw.current
+      turn.now += (turn.aim - turn.now) * (1 - Math.exp(-step * 5))
+      city.current?.draw(move.current, turn.now)
+      if (move.current < 1 || Math.abs(turn.aim - turn.now) > 0.001) request()
     }
-    frame.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame.current)
+    const request = () => {
+      frame.current ||= requestAnimationFrame(tick)
+    }
+    wake.current = () => {
+      if (frame.current) return
+      last = performance.now()
+      request()
+    }
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || scrollY > innerHeight) return
+      yaw.current.aim = ((event.clientX / innerWidth) * 2 - 1) * TURN
+      wake.current()
+    }
+    wake.current()
+    addEventListener('pointermove', onMove)
+    return () => {
+      removeEventListener('pointermove', onMove)
+      wake.current = () => {}
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+    }
   }, [pathname, layout, ready])
 
   return (

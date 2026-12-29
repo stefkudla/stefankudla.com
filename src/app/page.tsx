@@ -8,7 +8,7 @@ import ContactBand from '@/components/ContactBand'
 import PageGraph from '@/components/PageGraph'
 import { getPostRows } from '@/lib/posts'
 import { pageMetadata } from '@/lib/metadata'
-import { PERSON, PUBLICATIONS, UPWORK } from '@/lib/profile'
+import { EXPO_VIDEO, PERSON, PUBLICATIONS, UPWORK } from '@/lib/profile'
 import EuronetLogo from '../../public/images/logos/euronet_worldwide_logo.jpeg'
 
 export const metadata = pageMetadata({
@@ -90,7 +90,10 @@ const Home = () => (
               workflows for white labeling, environment separation and automated
               UI testing, all running agentically.
             </p>
-            <p className="mt-6">
+            <p className="mt-6 flex flex-col items-start gap-3">
+              <a href={EXPO_VIDEO.url} className="text-link">
+                {EXPO_VIDEO.label}
+              </a>
               <Link href="/about" className="text-link">
                 See my work history
               </Link>
