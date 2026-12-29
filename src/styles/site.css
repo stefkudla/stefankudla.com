@@ -173,6 +173,46 @@ body {
   margin-top: 1.5rem;
 }
 
+/* The city behind every page's title. It stays put while the page changes. */
+.skyline {
+  position: absolute;
+  z-index: -1;
+  inset: var(--header) 0 auto;
+  height: 22rem; /* until it has measured the title's space */
+  max-width: 1680px;
+  margin-inline: auto;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms;
+  mask-image: linear-gradient(90deg, transparent 22%, #000 62%);
+}
+@media (max-width: 899px) {
+  /* Under the words, in room of its own. A post's title needs that room. */
+  @media (prefers-reduced-motion: no-preference) {
+    .page-head {
+      padding-bottom: 11rem;
+    }
+  }
+  .skyline {
+    mask-image: linear-gradient(
+      transparent calc(100% - 13rem),
+      #000 calc(100% - 9rem)
+    );
+  }
+  html:has(.post-facts) .skyline {
+    display: none;
+  }
+}
+.skyline[data-live] {
+  opacity: 1;
+}
+.skyline canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* A row or cell you can press: the whole of it lights. */
 :where(.cell) {
   display: block;
@@ -413,7 +453,9 @@ a.cell:focus-visible {
 }
 
 .career {
+  isolation: isolate;
   border-top: 1px solid var(--color-line);
+  background: var(--color-ink);
 }
 .career .panel:first-child .panel-words {
   padding-bottom: clamp(4rem, 14vh, 9rem);

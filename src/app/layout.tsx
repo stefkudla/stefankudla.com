@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { archivo, ibmPlexMono } from '@/fonts'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import Skyline from '@/components/Skyline'
 import JsonLd from '@/components/JsonLd'
 import { siteGraph } from '@/lib/structured-data'
 
@@ -44,12 +45,16 @@ export const viewport: Viewport = {
 }
 
 const RootLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <html lang="en" className={`dark ${archivo.variable} ${ibmPlexMono.variable}`}>
+  <html
+    lang="en"
+    className={`dark ${archivo.variable} ${ibmPlexMono.variable}`}
+  >
     <body>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
       <Header />
+      <Skyline />
       <main id="main" tabIndex={-1} className="outline-none">
         {children}
       </main>

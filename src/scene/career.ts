@@ -7,6 +7,7 @@
  * The last tower is the job that's still being built, so it has a crane.
  */
 import * as THREE from 'three'
+import { FRAGMENT } from './block'
 import { BLUE, INK } from './field'
 import { createRenderer, fitTo, FOV, type Scene } from './renderer'
 
@@ -23,7 +24,7 @@ uniform float uAct, uTime, uSince, uFade, uFront;
 uniform vec3 uFocus, uPointer;
 varying vec3 vNormalUp;
 varying vec2 vFace, vSize;
-varying float vLit, vAway, vFoot, vFloor;
+varying float vLit, vAway, vFoot, vBright;
 
 float ease(float t) { t = clamp(t, 0., 1.); return t * t * (3. - 2. * t); }
 
@@ -63,35 +64,11 @@ void main() {
   vFace = normal.y > .5 ? position.xz + .5 : vec2((abs(normal.x) > .5 ? position.z : position.x) + .5, position.y + .5);
   vSize = normal.y > .5 ? size.xz : vec2(abs(normal.x) > .5 ? size.z : size.x, size.y);
   vLit = clamp(lit, 0., 1.2);
-  vFloor = ground ? 0. : 1.;
+  vBright = ground ? 0. : 1.;
   vFoot = ground ? smoothstep(-.6, 2.2, corner.y) : 1.;
   // The ground runs out into the dark, never to an edge.
   vAway = max(smoothstep(uFade * .45, uFade, d), smoothstep(uFront - 7., uFront, at.z));
   gl_Position = projectionMatrix * viewMatrix * vec4(at + corner, 1.);
-}`
-
-const FRAGMENT = /* glsl */ `
-uniform vec3 uInk, uBlue;
-varying vec3 vNormalUp;
-varying vec2 vFace, vSize;
-varying float vLit, vAway, vFoot, vFloor;
-
-void main() {
-  float top = step(.5, vNormalUp.y);
-  float facing = abs(vNormalUp.x);
-  vec3 steel = mix(vec3(.05, .07, .14), vec3(.105, .135, .235), top);
-  steel = mix(steel, vec3(.075, .1, .185), facing * (1. - top));
-  steel *= mix(1., 1.5, vFloor);
-
-  vec2 edge = min(vFace, 1. - vFace) * vSize;
-  vec2 px = fwidth(vFace * vSize) * 1.1;
-  float line = 1. - min(smoothstep(0., px.x + .012, edge.x), smoothstep(0., px.y + .012, edge.y));
-  vec3 color = mix(steel, vec3(.23, .29, .46), line * .7);
-
-  vec3 lit = uBlue * mix(mix(.5, .74, facing), 1.12, top) + line * vec3(.22, .25, .14);
-  color = mix(color, lit, vLit);
-  color *= mix(vFoot, 1., top);
-  gl_FragColor = vec4(mix(color, uInk, vAway), 1.);
 }`
 
 type Floor = { x?: number; z?: number; w: number; d: number; turn?: number }
