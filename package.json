@@ -8,6 +8,7 @@
     "postbuild": "next-sitemap --config next-sitemap.config.mjs",
     "start": "next start",
     "lint": "eslint .",
+    "pretest": "bun scripts/copy-content-images.ts",
     "test": "vitest run",
     "validate:content": "bun scripts/validate-content.ts",
     "smoke": "bun scripts/smoke.ts",
