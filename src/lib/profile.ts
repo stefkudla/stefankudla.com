@@ -138,26 +138,51 @@ export const WORK_HISTORY: Job[] = [
 
 export const PROJECTS = [
   {
-    slug: 'sitemap-compare',
-    title: 'Sitemap Compare',
-    summary: 'A free tool to compare XML sitemaps',
-    url: 'https://www.sitemapcompare.com/',
-    details: [],
-    tech: ['Next.js', 'Node.js'],
-    post: '/posts/i-built-a-free-sitemap-comparison-tool',
+    slug: 'curbcheck',
+    title: 'CurbCheck',
+    summary:
+      "A web app that runs 17 checks on a local business's Google listing and website, then says in plain words what to fix first. It's free, there's no account, and you can ask it about your report.",
+    links: [{ label: 'Run a free check', url: 'https://curbcheck.io/' }],
+    facts: ['Web app', 'Live at curbcheck.io'],
   },
   {
-    slug: 'my-alculator',
-    title: 'My Alculator',
-    summary: 'Custom Web Application',
-    url: 'https://myalculator.com/',
-    details: [
-      'Vue.js web app',
-      'MySQL database and admin dashboard',
-      'Mobile-first build',
+    slug: 'jesus-and-friends',
+    title: 'Jesus & Friends',
+    summary:
+      'A daily reading app. Each day has one card with a verse, and turning it over opens short readings on the setting, everyday life, love and work.',
+    links: [
+      {
+        label: 'See it on the App Store',
+        url: 'https://apps.apple.com/us/app/jesus-friends/id6816798520',
+      },
+      { label: 'Visit the website', url: 'https://jesusandfriends.app/' },
     ],
-    tech: ['Vue.js', 'Tailwind CSS', 'Laravel'],
-    post: null,
+    facts: ['iPhone and iPad app', 'Live on the App Store'],
+  },
+] as const
+
+/** The free tools at wellcodedsolutions.com/tools. */
+export const TOOLS = [
+  {
+    slug: 'ownership',
+    title: 'Website ownership checkup',
+    summary:
+      "Type in a web address to see which companies run the domain, website and email, and get a message asking for any login that's missing.",
+    url: 'https://wellcodedsolutions.com/tools/website-ownership-checkup/',
+  },
+  {
+    slug: 'app-plan',
+    title: 'App plan builder',
+    summary:
+      'Answer six questions to get a one-page plan for an app, the checks to test it with, and three prompts for any AI tool.',
+    url: 'https://wellcodedsolutions.com/tools/app-plan-builder/',
+  },
+  {
+    slug: 'chatbot-law',
+    title: 'AI chatbot law checker',
+    summary:
+      'Pick your states and what your chat does to see which disclosure laws apply, when each one starts, and wording to copy.',
+    url: 'https://wellcodedsolutions.com/tools/ai-chatbot-law-checker/',
   },
 ] as const
 

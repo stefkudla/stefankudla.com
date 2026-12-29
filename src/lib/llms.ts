@@ -9,7 +9,15 @@ import { metadata as services } from '@/app/services/page'
 import { getAllNotes, getAllPosts } from './content'
 import { bodyToMarkdown } from './feed'
 import { noteTitle } from './notes'
-import { BIO, PERSON, PROFILES, PROJECTS, STUDIO, WORK_HISTORY } from './profile'
+import {
+  BIO,
+  PERSON,
+  PROFILES,
+  PROJECTS,
+  STUDIO,
+  TOOLS,
+  WORK_HISTORY,
+} from './profile'
 import { SITE_URL } from './structured-data'
 
 /**
@@ -80,18 +88,27 @@ ${STUDIO.story} ${STUDIO.url}
 ## Work history
 
 ${WORK_HISTORY.map(
-  job => `### ${job.company}, ${job.dates}\n\n${job.role}\n\n${job.story.join('\n\n')}`
+  job =>
+    `### ${job.company}, ${job.dates}\n\n${job.role}\n\n${job.story.join(
+      '\n\n'
+    )}`
 ).join('\n\n')}`,
     `# Projects
 
 ${SITE_URL}/projects
 
 ${PROJECTS.map(
-  ({ title, summary, url, details, tech }) =>
-    `## ${title}\n\n${[summary, ...details].join('. ')}. Built with ${tech.join(
-      ', '
-    )}. ${url}`
-).join('\n\n')}`,
+  ({ title, summary, facts, links }) =>
+    `## ${title}\n\n${summary} ${facts.join('. ')}. ${links
+      .map(({ url }) => url)
+      .join(' ')}`
+).join('\n\n')}
+
+## Free tools
+
+${TOOLS.map(
+  ({ title, summary, url }) => `- [${title}](${url}): ${summary}`
+).join('\n')}`,
     ...getAllPosts().map(
       ({ slug, frontmatter, body }) =>
         `# ${frontmatter.title}

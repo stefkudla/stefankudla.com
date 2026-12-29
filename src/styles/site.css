@@ -537,7 +537,7 @@ a.cell:focus-visible {
 }
 .project-art {
   display: grid;
-  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
   aspect-ratio: 16 / 10;
   padding: 1rem 2rem;
   background: var(--color-panel);
@@ -545,7 +545,8 @@ a.cell:focus-visible {
   overflow: hidden;
 }
 .project-art .iso {
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
 }
 /* Pointed at, a drawing opens into its layers. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -557,10 +558,13 @@ a.cell:focus-visible {
     transform: translateY(calc(var(--z) * -14px));
   }
 }
+.tools {
+  display: grid;
+  border-top: 1px solid var(--color-line);
+}
 @media (min-width: 768px) {
-  .projects {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .project + .project {
     border-left: 1px solid var(--color-line);
@@ -569,6 +573,82 @@ a.cell:focus-visible {
 @media (max-width: 767px) {
   .project + .project {
     border-top: 1px solid var(--color-line);
+  }
+}
+
+/* A project's own screens, which swing up to face you as they scroll in. */
+.showcase-art {
+  display: grid;
+  align-items: center;
+  /* Not hidden, which would make this the scroller the swing follows. */
+  overflow: clip;
+  padding: clamp(2rem, 5vw, 5rem) clamp(1.25rem, 5vw, 5rem);
+  background: var(--color-panel);
+  perspective: 1600px;
+}
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #35405f;
+}
+.screens-curbcheck {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  transform-style: preserve-3d;
+}
+.screens-curbcheck .screen:first-child {
+  grid-area: 1 / 1 / 2 / 12;
+}
+.screens-curbcheck .screen:last-child {
+  grid-area: 1 / 10 / 2 / 13;
+  margin-bottom: -8%;
+  transform: translateZ(70px);
+}
+.screens-jesus-and-friends {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 15rem));
+  justify-content: center;
+  gap: clamp(0.75rem, 3vw, 3rem);
+  transform-style: preserve-3d;
+}
+.screens-jesus-and-friends .screen:nth-child(2) {
+  transform: translateZ(60px);
+}
+.showcase-words {
+  padding: clamp(2rem, 4vw, 3.5rem) var(--gutter);
+}
+@media (min-width: 1024px) {
+  .showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  }
+  .showcase-art {
+    grid-column: 2;
+    border-left: 1px solid var(--color-line);
+  }
+  .showcase-words {
+    grid-row: 1;
+  }
+}
+@media (max-width: 1023px) {
+  .showcase-art {
+    border-bottom: 1px solid var(--color-line);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .screens {
+      animation: swing-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+    }
+    @keyframes swing-up {
+      from {
+        transform: translateY(12%) rotateX(38deg) rotateZ(-7deg) scale(0.86);
+      }
+    }
   }
 }
 
