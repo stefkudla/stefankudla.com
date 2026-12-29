@@ -3,13 +3,14 @@ import MdxBody from '@/components/MdxBody'
 import PostHeader from '@/components/PostHeader'
 import { getAllPosts, getPost } from '@/lib/content'
 import Author from '@/components/Author'
+import PostNeighbours from '@/components/PostNeighbours'
 import TableOfContents from '@/components/TableOfContents'
 import { postMetadata } from '@/lib/metadata'
 import Breadcrumbs from '@/components/Breadcrumbs'
 import JsonLd from '@/components/JsonLd'
 import { blogPosting, SITE_URL, type Crumb } from '@/lib/structured-data'
 import { resolveImage } from '@/lib/images'
-import { countHeadings, TOC_MIN_HEADINGS } from '@/lib/headings'
+import { getHeadings, readingMinutes, TOC_MIN_HEADINGS } from '@/lib/headings'
 
 type PageProps = { params: Promise<{ slug: string }> }
 
@@ -44,12 +45,7 @@ const Post = async ({ params }: PageProps) => {
     notFound()
   }
 
-  // The table of contents is a client component that reads `h2`s out of the
-  // DOM, so it cannot know whether it will be empty until after it mounts.
-  // Deciding here instead keeps the empty panel out of the server HTML and out
-  // of the flex row entirely, so the article closes up rather than sitting
-  // beside a reserved gap.
-  const showToc = countHeadings(post.body) >= TOC_MIN_HEADINGS
+  const headings = getHeadings(post.body)
 
   const crumbs: Crumb[] = [
     { name: 'Home', href: '/' },
@@ -61,17 +57,23 @@ const Post = async ({ params }: PageProps) => {
 
   return (
     <article className="sheet pt-[calc(var(--header)+2.5rem)]">
-      <div className="px-[var(--gutter)] pb-10 lg:pb-14">
+      <div className="px-[var(--gutter)]">
         <Breadcrumbs crumbs={crumbs} pageUrl={`${SITE_URL}/posts/${slug}`} />
-        <PostHeader frontmatter={post.frontmatter} />
       </div>
-      <div className="border-t border-line lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
-        <div className="max-lg:hidden">{showToc && <TableOfContents />}</div>
-        <div className="min-w-0 border-line px-[var(--gutter)] py-10 lg:border-l lg:py-14">
+      <PostHeader
+        frontmatter={post.frontmatter}
+        minutes={readingMinutes(post.body)}
+      />
+      <div className="post-grid">
+        {headings.length >= TOC_MIN_HEADINGS && (
+          <TableOfContents headings={headings} />
+        )}
+        <div className="post-column">
           <MdxBody slug={post.slug} body={post.body} />
           <Author />
         </div>
       </div>
+      <PostNeighbours slug={slug} />
       <JsonLd
         data={blogPosting({
           slug,

@@ -48,8 +48,8 @@ const MdxImage: React.FC<{
       unoptimized={image.animated}
       placeholder={image.blurDataURL ? 'blur' : 'empty'}
       blurDataURL={image.blurDataURL}
-      className="h-auto w-full rounded"
-      sizes="(min-width: 768px) 768px, 100vw"
+      className="h-auto w-full"
+      sizes="(min-width: 1024px) 60rem, 100vw"
     />
   )
 }

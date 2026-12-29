@@ -1,27 +1,37 @@
-/**
- * How many `##` headings a post body carries.
- *
- * `TableOfContents` lists the `h2`s it finds in the DOM, so this has to agree
- * with what the markdown renderer actually emits. Two things follow:
- *
- * - **Fenced code blocks are stripped first.** A `##` inside a fence is a shell
- *   comment, not a heading. `building-react-components-from-headless-cms-markdown`
- *   has four of them (`## or`, between the npm/pnpm/yarn install lines); counting
- *   those would put a table of contents on a post whose DOM has none to show.
- * - **Only `h2` counts**, because only `h2` is what the component queries.
- *
- * Cosmic's `metadata.content` and a local post's MDX are both markdown, so one
- * counter serves both rendering paths.
- */
-export const countHeadings = (body: string): number =>
-  (body.replace(/^```[\s\S]*?^```/gm, '').match(/^## +\S/gm) || []).length
+import GithubSlugger from 'github-slugger'
+
+export type PostHeading = { id: string; text: string; level: 2 | 3 }
+
+/** The body without its fenced code, where a `##` is a comment. */
+const prose = (body: string): string => body.replace(/^```[\s\S]*?^```/gm, '')
 
 /**
- * Below this, the page renders no table of contents at all.
+ * The `h2`s and `h3`s in a post body, with the ids the page gives them.
  *
- * Two, not one: a single-item table of contents is a "Table of contents" label
- * above one link to a heading that is already on screen. It costs a sidebar and
- * returns nothing. No post has exactly one `h2` today — this is the threshold
- * being deliberate rather than incidental.
+ * `rehype-slug` makes the ids in the rendered post, and this uses the same
+ * slugger, so the table of contents can be in the server HTML. Every level goes
+ * through the slugger because a repeated heading is numbered across all of them.
  */
+export const getHeadings = (body: string): PostHeading[] => {
+  const slugger = new GithubSlugger()
+  return [...prose(body).matchAll(/^(#{1,6}) +(\S.*)$/gm)].flatMap(
+    ([, hashes, raw]) => {
+      const text = raw
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[`*]/g, '')
+        .trim()
+      const id = slugger.slug(text)
+      const level = hashes.length
+      return level === 2 || level === 3 ? [{ id, text, level }] : []
+    }
+  )
+}
+
+/** One link to a heading already on screen isn't a table of contents. */
 export const TOC_MIN_HEADINGS = 2
+
+/** Whole minutes to read the post, code included, at 220 words a minute. */
+export const readingMinutes = (body: string): number => {
+  const words = body.match(/[\p{L}\p{N}][^\s]*/gu)?.length ?? 0
+  return Math.max(1, Math.round(words / 220))
+}
