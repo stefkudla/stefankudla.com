@@ -65,9 +65,8 @@ const Home = () => (
           <div className="panel-words">
             <h2 className="title">Today it&apos;s cashless gaming</h2>
             <p className="lead">
-              I&apos;m currently a Lead Full Stack Developer at Euronet
-              Worldwide, building the forefront of cashless gaming technology
-              with{' '}
+              I&apos;m a Lead Full Stack Developer at Euronet Worldwide,
+              building cashless gaming technology with{' '}
               <a
                 href="https://www.markertrax.com/moolah-play"
                 className="text-link"
@@ -82,6 +81,14 @@ const Home = () => (
                 Ren
               </a>{' '}
               platform.
+            </p>
+            <p className="copy mt-5">
+              I had zero mobile experience when I took on leading the app.
+              Luckily it had been started on Expo, which felt something like
+              Next.js, so I had a familiar place to start. A couple of years
+              later I love building mobile apps, and I&apos;ve built CI/CD
+              workflows for white labeling, environment separation and automated
+              UI testing, all running agentically.
             </p>
             <p className="mt-6">
               <Link href="/about" className="text-link">

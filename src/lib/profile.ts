@@ -107,9 +107,9 @@ export const WORK_HISTORY: Job[] = [
     role: 'Lead Full Stack Developer',
     logo: '/images/logos/euronet_worldwide_logo.jpeg',
     story: [
-      'Now leading a team of engineers on a white-label React Native platform that serves multiple casino operators. Built a CLI tool to automate multi-platform builds and releases, and migrated the content system to a hybrid i18n + headless CMS architecture so non-engineering teams could update content on their own.',
-      'Before that, built a self-service onboarding platform that cut operator go-live timelines from months to weeks, and shipped React Native apps across iOS and Android for multiple casino brands.',
-      'Started out building web apps with Vue.js, Nuxt.js, and Laravel serving 100+ operators: payment processing, access control, and casino management workflows.',
+      'Started out building web apps with Vue.js, Nuxt.js, and Laravel serving 100+ operators, and a self-service onboarding platform that cut operator go-live timelines from months to weeks.',
+      'Then a white-label mobile project opened up, a digital payments app, and I took on leading it with zero mobile experience. I was a little intimidated. Luckily it had already been started on Expo, which felt something like Next.js, so I had a familiar place to start.',
+      "A couple of years later I love building mobile apps. I lead a team of engineers on the platform, and I've built CI/CD workflows that handle white labeling, environment separation and automated UI testing, all running agentically. EAS Observe shows us performance bottlenecks, and even what time of day people use the app most.",
     ],
   },
   {
