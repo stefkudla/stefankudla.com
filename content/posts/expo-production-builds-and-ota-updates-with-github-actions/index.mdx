@@ -1,7 +1,7 @@
 ---
 title: "Automate Expo Builds and OTA Updates with GitHub Actions"
 date: 2026-12-31
-excerpt: "A GitHub Actions workflow that builds iOS and Android in parallel, and ships an over-the-air update when only your JavaScript has changed."
+excerpt: "A GitHub Actions workflow that builds iOS and Android in parallel, and sends an over-the-air update when only the JavaScript changed."
 category: tutorial
 cover: /images/stefan_kudla_ogImage.jpg
 draft: true
@@ -152,27 +152,104 @@ Two small details keep this safe. `shell: bash` turns on `pipefail`, and `jq -e`
 
 The build goes to TestFlight and to the Google Play track you've set up, so you still choose when it goes out to everyone.
 
-## Add more brands
+## Shard the builds when you have a lot of brands
 
-If you ship the same app under more than one brand, add the brand to the matrix:
+If you ship the same app under many brands, sometimes you need to build all of them at once. I've had to do this at work. We solved it by spinning up several GitHub runners and giving each one four or five brands to build in parallel.
 
-```yaml
-strategy:
-  fail-fast: false
-  max-parallel: 4
-  matrix:
-    brand: [north, south]
-    platform: [android, ios]
-env:
-  APP_BRAND: ${{ matrix.brand }}
-  PLATFORM: ${{ matrix.platform }}
+This works because the runner isn't doing the heavy part. It sets up the config for each brand, and the EAS CLI uploads the project. Expo's servers run the full build. One small Linux runner can start several builds at once, including the iOS ones.
+
+Here's a generic version. List your brands in a file:
+
+```json title="brands.json"
+["north", "south", "east", "west", "coast", "summit", "valley"]
 ```
 
-Two brands on two platforms gives you four jobs. Your `app.config.js` reads `APP_BRAND` and returns the right name, app ID and EAS project for each. Set the same variable for each brand's builds on EAS too, because variables from a GitHub job aren't passed along to a cloud build. `max-parallel` keeps a long list of brands from starting all at once.
+The first job splits that list into groups of five, and the second job gets one runner per group:
+
+```yaml title=".github/workflows/build-all.yml"
+name: Build all brands
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.split.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Split the brands into groups of five
+        id: split
+        run: |
+          SHARDS=$(jq -c '[range(0; length; 5) as $i | .[$i:$i + 5] | join(" ")]' brands.json)
+          echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.brands }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        brands: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Start this group's builds
+        env:
+          BRANDS: ${{ matrix.brands }}
+        run: bash scripts/build-brands.sh
+```
+
+Each runner then starts its group in parallel:
+
+```bash title="scripts/build-brands.sh"
+#!/usr/bin/env bash
+declare -A jobs
+
+for brand in $BRANDS; do
+  APP_BRAND="$brand" eas build --platform all --profile production \
+    --auto-submit --non-interactive --no-wait > "/tmp/$brand.log" 2>&1 &
+  jobs[$brand]=$!
+done
+
+failed=0
+for brand in $BRANDS; do
+  if wait "${jobs[$brand]}"; then
+    echo "Started $brand"
+  else
+    echo "::error::$brand did not start"
+    failed=1
+  fi
+  cat "/tmp/$brand.log"
+done
+
+exit $failed
+```
+
+Seven brands gives you two runners. Add more to the file and the number of runners grows with it.
+
+The script waits for every brand before it exits, so one failure doesn't hide the others. It still fails the job at the end, and the error names the brand. A green check means the builds were started. Whether they finish shows up in Expo, where your plan decides how many run at once.
+
+Two things to set up for this:
+
+- **Your `app.config.js` has to read `APP_BRAND`** and return the right name, app ID and EAS project for each brand. Set `APP_BRAND` in each brand's EAS project too, because variables from a GitHub job aren't passed along to the cloud build.
+- **Keep each brand's config in memory.** If your setup writes files, like copying icons into place, brands sharing a folder will overwrite each other. Give each one its own copy of the project first.
 
 ## Build on your own runners
 
-The workflow above hands the build to Expo's servers. If your company needs the build to happen on its own infrastructure, `eas build --local` runs it on the GitHub runner instead. An iOS build needs macOS, so the matrix picks the machine too:
+In both workflows, Expo's servers do the build. If your company needs it to happen on its own infrastructure, `eas build --local` runs the whole thing on the GitHub runner instead. An iOS build needs macOS, so the matrix picks the machine too:
 
 ```yaml
 runs-on: ${{ matrix.runner }}
