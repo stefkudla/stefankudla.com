@@ -166,11 +166,10 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
   const look = new THREE.Vector3()
   const goal = new THREE.Vector3()
 
-  const draw = ({ act, time, since, pointer, spin }: Frame) => {
+  const draw = ({ act, time, pointer }: Frame) => {
     const { uniforms } = field
     uniforms.uAct.value = act
     uniforms.uTime.value = time
-    uniforms.uSince.value = since
 
     // The view, eased between the act it left and the one it's going to.
     const from = Math.min(1, Math.floor(act))
@@ -201,11 +200,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
       pointer.x * pointer.weight,
       pointer.y * pointer.weight
     )
-    yaw.set(
-      0,
-      (0.08 + Math.sin(time * 0.42 + 1.2) * 0.26 + spin) * (1 - toWave),
-      0
-    )
+    yaw.set(0, (0.08 + Math.sin(time * 0.42 + 1.2) * 0.26) * (1 - toWave), 0)
     mark.quaternion
       .copy(upright.setFromEuler(yaw))
       .slerp(card.mesh.quaternion, toCard)
@@ -229,9 +224,8 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     pieces.stem.scale.x = 1 - toWave * (1 - open) * (1 - PLAYHEAD)
     face.color.lerpColors(FACE, WHITE, toCard)
     side.color.lerpColors(SIDE, SHADE, toCard)
-    const beat = 0.8 + 0.25 * Math.exp(-since * 2.2)
     glow.position.y = 5.5 + rise
-    glow.material.opacity = beat * (1 - smooth((act - 1.1) / 0.3))
+    glow.material.opacity = 0.8 * (1 - smooth((act - 1.1) / 0.3))
 
     renderer.render(scene, camera)
   }

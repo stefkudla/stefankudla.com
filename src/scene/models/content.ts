@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import {
   createPart,
-  during,
   roundedPlane,
   roundedSlab,
   type Kit,
@@ -180,32 +179,20 @@ export const createContent = (kit: Kit): Model => {
   })
   root.add(store, wiring)
 
-  let ready = 0
   const send = (time: number) =>
     parcels.forEach(({ curve, parcel }, i) => {
       const along = (time * 0.28 + i * 0.37 + 0.3) % 1
       curve.getPoint(along, parcel.position)
       parcel.scale.setScalar(
-        Math.max(0.001, ready * Math.min(1, Math.sin(along * Math.PI) * 4))
+        Math.max(0.001, Math.min(1, Math.sin(along * Math.PI) * 4))
       )
       parcel.position.y += 0.1
     })
+  open.position.set(0, 0.95 + 4 * 1.48, 4.41)
+  send(0)
   return {
     root,
-    height: 10.3,
-    mold: [10.5, 6],
-    pose(t) {
-      store.position.y = -11 * (1 - during(t, 0, 0.6))
-      const out = during(t, 0.55, 1)
-      open.position.set(0, 0.95 + 4 * 1.48, 2.51 + 1.9 * out)
-      devices.forEach((device, i) => {
-        device.position.y =
-          -9 * (1 - during(t, 0.2 + i * 0.09, 0.75 + i * 0.09))
-      })
-      wiring.position.y = -0.6 * (1 - during(t, 0.6, 0.85))
-      ready = during(t, 0.85, 1)
-      send(0)
-    },
+    plot: [10.5, 6],
     live: send,
   }
 }

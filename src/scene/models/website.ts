@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import {
   createPart,
-  during,
   roundedPlane,
   roundedSlab,
   type Kit,
@@ -135,22 +134,15 @@ export const createWebsite = (kit: Kit): Model => {
     .build()
   root.add(back, cursor)
 
-  let apart = 0
   const place = (sway: number) => {
     for (const { group, out } of pieces)
-      group.position.z = 0.34 + out * apart * (1 + sway * 0.06)
-    cursor.position.z = 0.8 + 3.4 * apart
+      group.position.z = 0.34 + out * (1 + sway * 0.06)
   }
+  cursor.position.set(-2.6, 6.1, 4.2)
+  place(0)
   return {
     root,
-    height: 11.4,
-    mold: [8, 5],
-    pose(t) {
-      root.position.y = -12 * (1 - during(t, 0, 0.72))
-      apart = during(t, 0.5, 1)
-      cursor.position.set(-2.6 - 3 * (1 - apart), 6.1 - 2 * (1 - apart), 0)
-      place(0)
-    },
+    plot: [8, 5],
     live: time => place(Math.sin(time * 0.8)),
   }
 }

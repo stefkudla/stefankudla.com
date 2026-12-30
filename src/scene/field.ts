@@ -11,7 +11,7 @@ import * as THREE from 'three'
 
 const VERTEX = /* glsl */ `
 attribute vec3 aCell; // x, z, and a random number from 0 to 1
-uniform float uAct, uTime, uSince;
+uniform float uAct, uTime;
 uniform vec3 uPointer; // x, z, and how much it counts
 varying vec3 vNormalUp;
 varying vec2 vFace;
@@ -41,8 +41,7 @@ void main() {
   float skyline = smoothstep(7., 26., d) * pow(aCell.z, 3.5) * 9.;
   skyline *= mix(1., .06, smoothstep(-6., 5., cell.y));
   float swell = .5 + .5 * sin(cell.x * .42 + uTime * .55) * sin(cell.y * .37 - uTime * .4);
-  float ring = exp(-pow((d - uSince * 13.) * .42, 2.)) * exp(-uSince * .75);
-  float valley = .25 + skyline + swell * .5 + ring * 1.7;
+  float valley = .25 + skyline + swell * .5;
 
   // The waveform.
   float band = exp(-cell.y * cell.y * .22);
@@ -55,7 +54,7 @@ void main() {
   vec2 q = abs(cell) - half_ + 1.2;
   float inside = 1. - step(1.2, length(max(q, 0.)) + min(max(q.x, q.y), 0.));
   float chip = step(abs(cell.x + 7.), 1.6) * step(abs(cell.y + .5), 1.1);
-  float card = mix(.04 + swell * .12 + ring * .7, 1.1 + chip * .3 * (1. - printed), inside);
+  float card = mix(.04 + swell * .12, 1.1 + chip * .3 * (1. - printed), inside);
 
   card = mix(card, .04 + swell * .12, sunk * inside);
 
@@ -77,8 +76,7 @@ void main() {
   // The card's own light on the floor below it.
   vec2 past = max(abs(cell - vec2(0., 2.)) - vec2(8., 4.), 0.);
   float under = .5 * exp(-dot(past, past) * .05) * smoothstep(1.78, 2., uAct);
-  float wash = ring * .9 * exp(-d * .02);
-  vLit = clamp(mix(mix(wash, played, toWave), max(max(inside * (1. - chip) * (1. - sunk), wash * .55), under), toCard) + near * .18, 0., 1.);
+  vLit = clamp(mix(played * toWave, max(inside * (1. - chip) * (1. - sunk), under), toCard) + near * .18, 0., 1.);
   vChip = inside * chip * toCard * (1. - sunk);
   vFloor = (1. - inside * (1. - sunk)) * toCard;
   vNear = exp(-d * mix(.2, .3, toWave)) * (1. - toCard);
@@ -151,7 +149,6 @@ export const createField = (reach: number) => {
   const uniforms = {
     uAct: { value: 0 },
     uTime: { value: 0 },
-    uSince: { value: 9 },
     uPointer: { value: new THREE.Vector3() },
     uInk: { value: new THREE.Vector3(...INK) },
     uBlue: { value: new THREE.Vector3(...BLUE) },

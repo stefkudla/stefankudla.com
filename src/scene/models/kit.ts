@@ -13,12 +13,11 @@ type Place = { at?: Vec; turn?: Vec; scale?: Vec }
 /** A model stands on y = 0 with its front toward +z. */
 export type Model = {
   root: THREE.Group
-  /** How tall it is, and half the width and depth of the mold it comes from. */
-  height: number
-  mold: [number, number]
-  /** Puts its moving parts where they are `t` of the way through arriving. */
-  pose: (t: number, detail: number) => void
-  /** What moves by itself once it's there, in seconds. Runs after `pose`. */
+  /** Half the width and depth of the ground its blocks come from. */
+  plot: [number, number]
+  /** Moves between its versions, 0 to 1. */
+  pose?: (detail: number) => void
+  /** What moves by itself, in seconds. */
   live?: (time: number) => void
 }
 
@@ -85,6 +84,7 @@ export const createKit = (
     slate: material(0x33436b, 0.35, 0.42),
     blue: lacquer(0x1257f0, 0x0a37b8),
     navy: lacquer(0x0d2f86, 0x04154a),
+    glass: material(0x3a66d8, 0.9, 0.12),
     lit: keep(
       new THREE.MeshBasicMaterial({
         color: 0x5b9bff,

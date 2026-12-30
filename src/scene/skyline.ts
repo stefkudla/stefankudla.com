@@ -1,12 +1,13 @@
 /**
  * Draws the scene behind each page's title: a field of columns, and on it a
  * model of what the page is about. Going to another page sends a wave across.
- * The old model sinks, the columns gather into a mold, and the new model rises
- * out of it and puts itself together. After that nothing moves by itself.
+ * The old model comes apart into blocks and the new one is built from them.
+ * After that nothing moves by itself.
  */
 import * as THREE from 'three'
 import { FRAGMENT } from './block'
 import { BLUE, INK } from './field'
+import { createBlocks, type Blocks } from './models/blocks'
 import { createDesk } from './models/desk'
 import { createDevices } from './models/devices'
 import { createKit, during, smooth, type Kit, type Model } from './models/kit'
@@ -19,8 +20,8 @@ const HALF = 22 // columns either side of the middle
 const BACK = -20
 const FRONT = 13
 const LOW = 0.25
-const MOLD = 1.4 // how high the mold stands
-const SUNK = 0.36 // when the old model has gone and the new one starts
+const GONE = 0.34 // when the old model has come apart
+const START = 0.24 // when the new one starts going up
 
 type Column = { x: number; z: number; roll: number }
 type Ground = (column: Column) => number
@@ -83,7 +84,7 @@ attribute vec3 aCell;    // x, z, and a random number
 attribute float aFrom, aTo;
 attribute float aLit;    // how lit it was when it set off
 uniform float uMove;
-uniform vec3 uMold;      // half its width and depth, and how far up it is
+uniform vec3 uPlot;      // half its width and depth, and how many blocks it has taken
 varying vec3 vNormalUp;
 varying vec2 vFace, vSize;
 varying float vLit, vAway, vFoot, vBright;
@@ -96,18 +97,17 @@ void main() {
   float height = mix(aFrom, aTo, moved);
   vBright = smoothstep(.5, 1.6, height) * .7;
 
-  // In the mold they close up, stand level and light.
-  vec2 past = abs(aCell.xy) - uMold.xy;
-  float mold = step(max(past.x, past.y), 0.) * uMold.z;
-  height = mix(height + crest * crest * .9, ${MOLD.toFixed(2)}, mold);
-  float side = mix(.8, 1., mold);
-  vec3 size = vec3(side, height, side);
+  // Where the model is going up, the ground gives its blocks and glows.
+  vec2 past = abs(aCell.xy) - uPlot.xy;
+  float taken = step(max(past.x, past.y), 0.) * uPlot.z;
+  height = mix(height + crest * crest * .9, .06, taken);
+  vec3 size = vec3(.8, height, .8);
 
   vec3 corner = vec3(position.x, position.y + .5, position.z) * size;
   vNormalUp = normal;
   vFace = normal.y > .5 ? position.xz + .5 : vec2((abs(normal.x) > .5 ? position.z : position.x) + .5, position.y + .5);
   vSize = normal.y > .5 ? size.xz : size.xy;
-  vLit = clamp(max(aLit * (1. - moved) + crest * .45, mold), 0., 1.);
+  vLit = clamp(max(aLit * (1. - moved) + crest * .45, taken * .4), 0., 1.);
   vFoot = smoothstep(-.6, 1.8, corner.y);
   float d = length(aCell.xy - vec2(0., -2.));
   vAway = max(smoothstep(13., 23., d), smoothstep(7., 13., aCell.y));
@@ -117,6 +117,8 @@ void main() {
 /** A model on the field: how far it has arrived, and where that started. */
 type Actor = {
   model: Model
+  kit: Kit
+  blocks: Blocks
   scale: number
   here: number
   from: number
@@ -171,7 +173,7 @@ export const createSkyline = (
 
   const uniforms = {
     uMove: { value: 1 },
-    uMold: { value: new THREE.Vector3() },
+    uPlot: { value: new THREE.Vector3() },
     uInk: { value: new THREE.Vector3(...INK) },
     uBlue: { value: new THREE.Vector3(...BLUE) },
   }
@@ -185,10 +187,7 @@ export const createSkyline = (
   )
   field.frustumCulled = false
 
-  // Nothing shows below the top of the columns, or of the mold while it's up.
-  const surface = new THREE.Plane(new THREE.Vector3(0, 1, 0), -LOW)
   const environment = studio(renderer, LIGHTS)
-  const kit = createKit(environment, [surface], onChange)
 
   const sun = new THREE.DirectionalLight(0xdfe8ff, 2.2)
   sun.position.set(-9, 20, 10)
@@ -209,6 +208,7 @@ export const createSkyline = (
     new THREE.ShadowMaterial({ color: 0x02030a, opacity: 0.75 })
   )
   shade.rotation.x = -Math.PI / 2
+  shade.position.y = LOW + 0.03
   shade.receiveShadow = true
 
   const stand = new THREE.Group()
@@ -224,20 +224,36 @@ export const createSkyline = (
   // Models are built the first time their page is visited, then kept.
   const actors = new Map<(kit: Kit) => Model, Actor>()
   let lead: Actor | undefined
-  let reuse = false
   let detail = 0
 
   const actorFor = (page: Page) => {
     if (!page.model) return undefined
     let actor = actors.get(page.model)
     if (!actor) {
+      const surface = new THREE.Plane()
+      const kit = createKit(environment, [surface], () => {
+        blocks.paint()
+        onChange()
+      })
       const model = page.model(kit)
       const scale = page.scale ?? 1
       model.root.scale.setScalar(scale)
       const holder = new THREE.Group()
       holder.add(model.root)
       stand.add(holder)
-      actor = { model, scale, here: 0, from: 0, detail: 0, detailFrom: 0 }
+      model.pose?.(page.detail ?? 0)
+      const blocks = createBlocks(model.root, surface, LOW)
+      holder.add(blocks.mesh)
+      actor = {
+        model,
+        kit,
+        blocks,
+        scale,
+        here: 0,
+        from: 0,
+        detail: 0,
+        detailFrom: 0,
+      }
       actors.set(page.model, actor)
     }
     return actor
@@ -281,13 +297,12 @@ export const createSkyline = (
         actor.from = actor.here
         actor.detailFrom = actor.detail
       }
-      reuse = !!next && next === lead && next.here > 0.5
       lead = next
       detail = page.detail ?? 0
       if (next)
-        uniforms.uMold.value.set(
-          next.model.mold[0] * next.scale,
-          next.model.mold[1] * next.scale,
+        uniforms.uPlot.value.set(
+          next.model.plot[0] * next.scale,
+          next.model.plot[1] * next.scale,
           0
         )
     },
@@ -297,40 +312,28 @@ export const createSkyline = (
      */
     draw(move: number, yaw: number) {
       uniforms.uMove.value = move
-      const rising = lead && !reuse
-      const mold = rising
-        ? during(move, SUNK - 0.16, SUNK) * (1 - during(move, 0.7, 0.98))
-        : 0
-      uniforms.uMold.value.z = mold
-      const top = LOW + 0.02 + (MOLD - LOW) * mold
-      surface.constant = -top
-      shade.position.y = top + 0.02
-
+      const ramp = (from: number, to: number) =>
+        Math.min(1, Math.max(0, (move - from) / (to - from)))
+      uniforms.uPlot.value.z = 0
       for (const actor of actors.values()) {
-        if (actor === lead) {
-          actor.here = reuse
-            ? Math.max(actor.from, during(move, 0, 0.5))
-            : Math.max(0, (move - SUNK) / (1 - SUNK))
-          if (rising && move < SUNK && actor.from > 0)
-            actor.here = actor.from * (1 - during(move, 0, SUNK - 0.04))
-          actor.detail = reuse
-            ? actor.detailFrom +
-              (detail - actor.detailFrom) * during(move, 0.1, 0.9)
-            : detail
-        } else {
-          actor.here = actor.from * (1 - during(move, 0, SUNK - 0.04))
-        }
-        const { root, pose, height } = actor.model
-        root.visible = actor.here > 0.001
-        if (!root.visible) continue
-        pose(actor.here, actor.detail)
-        // An old one goes down whole; only an arrival is put together.
+        const { model, blocks, from } = actor
         if (actor !== lead) {
-          pose(actor.from, actor.detail)
-          root.position.y -= height * (1 - actor.here / actor.from)
+          actor.here = from * (1 - ramp(0, GONE))
+        } else {
+          // One that's already here, or half built, carries on from there.
+          actor.here =
+            from > 0 ? from + (1 - from) * ramp(0, 0.7) : ramp(START, 1)
+          actor.detail =
+            from > 0
+              ? actor.detailFrom +
+                (detail - actor.detailFrom) * during(move, 0.1, 0.9)
+              : detail
+          uniforms.uPlot.value.z = blocks.taken(actor.here)
         }
-        root.position.y *= actor.scale
-        root.parent!.rotation.y = yaw
+        blocks.build(actor.here)
+        if (!actor.here) continue
+        model.pose?.(actor.detail)
+        model.root.parent!.rotation.y = yaw
       }
       renderer.render(scene, camera)
     },
@@ -341,7 +344,10 @@ export const createSkyline = (
       })
       field.material.dispose()
       shade.material.dispose()
-      kit.destroy()
+      for (const { blocks, kit } of actors.values()) {
+        blocks.destroy()
+        kit.destroy()
+      }
       environment.dispose()
       renderer.dispose()
     },

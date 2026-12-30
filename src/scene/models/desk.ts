@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import {
   createPart,
-  during,
   roundedPlane,
   roundedSlab,
   type Kit,
@@ -360,25 +359,12 @@ export const createDesk = (kit: Kit): Model => {
   micGroup.position.y = reach
 
   root.add(table.build(), monitor, ...speakers, smallGroup, boom)
+  lower.rotation.z = 0.12
+  upper.rotation.z = 1.65
+  // However the arm bends, the microphone hangs straight down.
+  micGroup.rotation.z = Math.PI - lower.rotation.z - upper.rotation.z
   return {
     root,
-    height: 12.8,
-    mold: [10.5, 5],
-    pose(t) {
-      root.position.y = -15 * (1 - during(t, 0, 0.6))
-      // The things on it land a moment after it.
-      monitor.position.y = TOP + 3.2 * (1 - during(t, 0.35, 0.72))
-      speakers.forEach((group, i) => {
-        group.position.y =
-          TOP + 3.8 * (1 - during(t, 0.42 + i * 0.08, 0.8 + i * 0.05))
-      })
-      smallGroup.position.y = TOP + 2.4 * (1 - during(t, 0.5, 0.85))
-      // The arm unfolds over the desk.
-      const open = during(t, 0.5, 1)
-      lower.rotation.z = 0.12 * open
-      upper.rotation.z = 0.1 + 1.55 * open
-      // However the arm bends, the microphone hangs straight down.
-      micGroup.rotation.z = Math.PI - lower.rotation.z - upper.rotation.z
-    },
+    plot: [10.5, 5],
   }
 }

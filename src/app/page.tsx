@@ -83,12 +83,10 @@ const Home = () => (
               platform.
             </p>
             <p className="copy mt-5">
-              I had zero mobile experience when I took on leading the app.
-              Luckily it had been started on Expo, which felt something like
-              Next.js, so I had a familiar place to start. A couple of years
-              later I love building mobile apps, and I&apos;ve built CI/CD
-              workflows for white labeling, environment separation and automated
-              UI testing, all running agentically.
+              I lead development of a white-label mobile app that moves money
+              from a player&apos;s phone onto slot machines and table games.
+              It&apos;s built with Expo, with agentic CI/CD workflows for white
+              labeling, separate environments and automated UI testing.
             </p>
             <p className="mt-6 flex flex-col items-start gap-3">
               <a href={EXPO_VIDEO.url} className="text-link">

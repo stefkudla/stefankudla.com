@@ -58,9 +58,7 @@ const photograph = async (path, name) => {
         scene.draw({
           act,
           time: 0,
-          since: 4.5,
           pointer: { x: 0, y: 0, weight: 0 },
-          spin: 0,
         })
         return document.querySelector('.stage canvas').toDataURL('image/png')
       },

@@ -6,7 +6,6 @@ import type { Work } from '@/lib/profile'
 import type { Frame, Scene } from '@/scene/renderer'
 
 const PIXELS = 3_600_000 // the most the canvas draws, whatever the screen
-const BEAT = 4.5 // seconds between rings of light
 
 /**
  * Runs a 3D scene behind its panels: the homepage's, or with `jobs`, the
@@ -126,11 +125,9 @@ const run = (
   const state: Frame = {
     act: 0,
     time: 0,
-    since: 0,
     pointer: { x: 0, y: 0, weight: 0 },
-    spin: 0,
   }
-  const aim = { act: 0, x: 0, y: 0, weight: 0, spin: 0 }
+  const aim = { act: 0, x: 0, y: 0, weight: 0 }
   let frame = 0
   let last = 0
   let onScreen = true
@@ -141,16 +138,9 @@ const run = (
     frame = 0
     const step = Math.min(0.05, (now - last) / 1000)
     last = now
-    if (playing.current) {
-      state.time += step
-      state.since += step
-      if (state.since > BEAT) state.since = 0
-    } else if (state.since < BEAT) {
-      state.since += step
-    }
+    if (playing.current) state.time += step
     const follow = 1 - Math.exp(-step * 7)
     state.act += (aim.act - state.act) * follow
-    state.spin += (aim.spin - state.spin) * follow * 0.5
     state.pointer.x += (aim.x - state.pointer.x) * follow * 0.6
     state.pointer.y += (aim.y - state.pointer.y) * follow * 0.6
     state.pointer.weight += (aim.weight - state.pointer.weight) * follow
@@ -166,10 +156,8 @@ const run = (
 
     const settling =
       Math.abs(aim.act - state.act) > 0.0005 ||
-      Math.abs(aim.spin - state.spin) > 0.002 ||
       Math.abs(aim.x - state.pointer.x) > 0.002 ||
-      Math.abs(aim.weight - state.pointer.weight) > 0.005 ||
-      state.since < BEAT
+      Math.abs(aim.weight - state.pointer.weight) > 0.005
     if (playing.current || settling) request()
   }
   const request = () => {
@@ -224,14 +212,6 @@ const run = (
     aim.x = aim.y = aim.weight = 0
     resume()
   }
-  /** Pressing the picture turns the mark once and sends out a ring. */
-  const onClick = (event: MouseEvent) => {
-    if ((event.target as Element).closest('a, button')) return
-    if (getSelection()?.toString()) return
-    aim.spin += Math.PI * 2
-    state.since = 0
-    resume()
-  }
 
   const resizes = new ResizeObserver(measure)
   resizes.observe(canvas)
@@ -243,7 +223,6 @@ const run = (
   addEventListener('scroll', onScroll, { passive: true })
   root.addEventListener('pointermove', onMove)
   root.addEventListener('pointerleave', onLeave)
-  root.addEventListener('click', onClick)
   // A phone short of memory can take the canvas away. The stills are under it.
   canvas.addEventListener('webglcontextlost', onLost)
 
@@ -264,7 +243,6 @@ const run = (
     removeEventListener('scroll', onScroll)
     root.removeEventListener('pointermove', onMove)
     root.removeEventListener('pointerleave', onLeave)
-    root.removeEventListener('click', onClick)
     canvas.removeEventListener('webglcontextlost', onLost)
     scene.destroy()
   }

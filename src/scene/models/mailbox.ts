@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createPart, drawMark, during, type Kit, type Model } from './kit'
+import { createPart, drawMark, type Kit, type Model } from './kit'
 
 const W = 4.6
 const WALL = 2.5 // where the round top starts
@@ -163,24 +163,14 @@ export const createMailbox = (kit: Kit): Model => {
   root.add(postGroup, top)
   root.rotation.y = 0.42
 
+  door.rotation.x = 1.72
+  letters.forEach((letter, i) => {
+    const { y, z, tilt, turn } = rest[i]
+    letter.position.set(0, y, z)
+    letter.rotation.set(-tilt, turn, 0)
+  })
   return {
     root,
-    height: 12,
-    mold: [4.5, 5.5],
-    pose(t) {
-      root.position.y = -14 * (1 - during(t, 0, 0.6))
-      door.rotation.x = 1.72 * during(t, 0.5, 0.8)
-      flag.rotation.x = (-Math.PI / 2) * (1 - during(t, 0.72, 1))
-      letters.forEach((letter, i) => {
-        const { y, z, tilt, turn } = rest[i]
-        const out = during(t, 0.58 + i * 0.06, 0.88 + i * 0.06)
-        letter.position.set(
-          0,
-          y * out + 0.25 * (1 - out),
-          z * out - 0.9 * (1 - out)
-        )
-        letter.rotation.set(-tilt * out, turn * out, 0)
-      })
-    },
+    plot: [4.5, 5.5],
   }
 }

@@ -76,7 +76,7 @@ export const STUDIO = {
 
 /** Expo's own post of the video, on X. */
 export const EXPO_VIDEO = {
-  label: 'Watch my EAS Observe video on Expo’s X',
+  label: 'See my EAS Observe video, posted by Expo',
   url: 'https://x.com/expo/status/2137957226577002588',
 }
 
@@ -127,9 +127,9 @@ export const WORK_HISTORY: Job[] = [
     work: 'payments',
     logo: '/images/logos/euronet_worldwide_logo.jpeg',
     story: [
-      'Started out building web apps with Vue.js, Nuxt.js, and Laravel serving 100+ operators, and a self-service onboarding platform that cut operator go-live timelines from months to weeks.',
-      'Then a white-label mobile project opened up, a digital payments app, and I took on leading it with zero mobile experience. I was a little intimidated. Luckily it had already been started on Expo, which felt something like Next.js, so I had a familiar place to start.',
-      "A couple of years later I love building mobile apps. I lead a team of engineers on the platform, and I've built CI/CD workflows that handle white labeling, environment separation and automated UI testing, all running agentically. EAS Observe shows us performance bottlenecks, and even what time of day people use the app most.",
+      "I lead a team of engineers building a white-label mobile app for casino operators. Players use it to move money from their phone onto slot machines and table games. It's built with Expo, and it was my move from web into mobile development.",
+      'I built its CI/CD workflows, which run agentically and handle white labeling, separate environments and automated UI testing. I also added EAS Observe, which shows where the app is slow and when people use it most.',
+      'Before that, I built web apps with Vue.js, Nuxt.js and Laravel serving 100+ operators, and a self-service onboarding platform that cut operator go-live timelines from months to weeks.',
     ],
     link: EXPO_VIDEO,
   },

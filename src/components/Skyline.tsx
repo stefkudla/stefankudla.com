@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import type { City, Layout } from '@/scene/skyline'
 
-const SECONDS = 2.1
+const SECONDS = 3
 const TURN = 0.16 // how far a model turns toward the pointer, in radians
 
 const layoutFor = (pathname: string): Layout | null => {

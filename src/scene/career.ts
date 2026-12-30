@@ -1,36 +1,40 @@
 /**
  * Draws the walk through the work history: a street with a model for the kind
  * of work each job was, in order. Act 0 is the whole street and act 1 on is a
- * job each. As you leave the first view they all go back into the ground, and
- * then each rises out of its mold as you reach it, like the homepage's card.
+ * job each. As you leave the first view they all come apart into blocks, and
+ * then each is built from the ground's blocks as you reach it.
  */
 import * as THREE from 'three'
 import type { Work } from '@/lib/profile'
 import { FRAGMENT } from './block'
 import { BLUE, INK } from './field'
+import { createBlocks, type Blocks } from './models/blocks'
 import { createBuilder } from './models/builder'
 import { createContent } from './models/content'
 import { createCourse } from './models/course'
-import { createKit, during, smooth, type Kit, type Model } from './models/kit'
+import { createKit, smooth, type Kit, type Model } from './models/kit'
 import { createOffice } from './models/office'
 import { createPayments } from './models/payments'
 import { createWebsite } from './models/website'
 import { createRenderer, fitTo, FOV, type Scene } from './renderer'
 import { studio, type Strip } from './studio'
 
-/** Each model, and how much height the picture takes in to fit it. */
-const MODELS: Record<Work, { create: (kit: Kit) => Model; tall: number }> = {
+/** Each model, and how much height the picture takes in to fit it. `look`
+ * is the middle of the picture, across and up, where that isn't the usual. */
+const MODELS: Record<
+  Work,
+  { create: (kit: Kit) => Model; tall: number; look?: [number, number] }
+> = {
   courses: { create: createCourse, tall: 23.5 },
   websites: { create: createWebsite, tall: 21 },
   content: { create: createContent, tall: 24 },
   builder: { create: createBuilder, tall: 22.5 },
-  payments: { create: createPayments, tall: 23 },
-  studio: { create: createOffice, tall: 24 },
+  payments: { create: createPayments, tall: 25, look: [-1.4, 5.6] },
+  studio: { create: createOffice, tall: 26, look: [-0.6, 5.7] },
 }
 
 const GAP = 27 // columns from one model to the next
 const LOW = 0.25
-const MOLD = 1.4 // how high a mold stands
 const PATH = 8 // the row of columns that lights up as you go
 
 const LIGHTS: Strip[] = [
@@ -43,9 +47,9 @@ const LIGHTS: Strip[] = [
 
 const vertex = (count: number) => /* glsl */ `
 attribute vec4 aCell;    // x, z, height, and which model it's nearest
-uniform float uAct, uTime, uSince, uFade;
+uniform float uAct, uTime, uFade;
 uniform vec3 uFocus, uPointer;
-uniform vec3 uMold[${count}]; // half its width and depth, and how far up it is
+uniform vec3 uPlot[${count}]; // half its width and depth, and how many blocks it has taken
 varying vec3 vNormalUp;
 varying vec2 vFace, vSize;
 varying float vLit, vAway, vFoot, vBright;
@@ -53,28 +57,26 @@ varying float vLit, vAway, vFoot, vBright;
 void main() {
   vec2 at = aCell.xy;
   float height = aCell.z;
-  vec3 molded = uMold[int(aCell.w)];
-  vec2 past = abs(vec2(at.x - aCell.w * ${GAP.toFixed(1)}, at.y)) - molded.xy;
+  vec3 plot = uPlot[int(aCell.w)];
+  vec2 past = abs(vec2(at.x - aCell.w * ${GAP.toFixed(1)}, at.y)) - plot.xy;
   float outside = max(past.x, past.y);
 
   // Around the models the ground breathes. Under them it lies still.
   float loose = smoothstep(.5, 4., outside);
   float d = length(at - uFocus.xz);
-  float ring = exp(-pow((d - uSince * 15.) * .42, 2.)) * exp(-uSince * .75);
   float swell = .5 + .5 * sin(at.x * .42 + uTime * .55) * sin(at.y * .37 - uTime * .4);
   float near = exp(-dot(at - uPointer.xy, at - uPointer.xy) * .07) * uPointer.z;
-  height += (swell * .35 + ring * 1.1 + near * 1.1) * loose;
+  height += (swell * .35 + near * 1.1) * loose;
 
   float path = 1. - step(.5, abs(at.y - ${PATH.toFixed(1)}));
   float lit = path * smoothstep(.6, -.6, at.x - uFocus.x) * smoothstep(0., .8, uAct);
-  lit = max(lit, ring * .5 + near * .12 * loose);
+  lit = max(lit, near * .12 * loose);
 
-  // In a mold they close up, stand level and light.
-  float mold = step(outside, 0.) * molded.z;
-  height = mix(height, ${MOLD.toFixed(2)}, mold);
-  lit = max(lit, mold);
-  float side = mix(.8, 1., mold);
-  vec3 size = vec3(side, height, side);
+  // Where a model is going up, the ground gives its blocks and glows.
+  float taken = step(outside, 0.) * plot.z;
+  height = mix(height, .06, taken);
+  lit = max(lit, taken * .4);
+  vec3 size = vec3(.8, height, .8);
 
   vec3 corner = vec3(position.x, position.y + .5, position.z) * size;
   vNormalUp = normal;
@@ -91,7 +93,7 @@ void main() {
 type Actor = {
   model: Model
   stand: THREE.Group
-  surface: THREE.Plane
+  blocks: Blocks
   shade: THREE.Mesh
 }
 
@@ -138,11 +140,10 @@ export const createCareer = (
   const uniforms = {
     uAct: { value: 0 },
     uTime: { value: 0 },
-    uSince: { value: 9 },
     uFade: { value: 60 },
     uFocus: { value: new THREE.Vector3() },
     uPointer: { value: new THREE.Vector3() },
-    uMold: { value: jobs.map(() => new THREE.Vector3(10, 7, 0)) },
+    uPlot: { value: jobs.map(() => new THREE.Vector3(10, 7, 0)) },
     uInk: { value: new THREE.Vector3(...INK) },
     uBlue: { value: new THREE.Vector3(...BLUE) },
   }
@@ -186,21 +187,23 @@ export const createCareer = (
   /** Builds the next model. One a frame, so that the page never stalls. */
   const buildNext = () => {
     const index = actors.length
-    // Each has its own surface: nothing of it shows below its mold's top.
-    const surface = new THREE.Plane(new THREE.Vector3(0, 1, 0), -LOW)
+    // Each has its own, because each is built at its own time.
+    const surface = new THREE.Plane()
     const kit = createKit(environment, [surface], () => {})
     const model = MODELS[jobs[index]].create(kit)
     const stand = new THREE.Group()
     stand.position.set(index * GAP, LOW, 0)
     stand.add(model.root)
+    const blocks = createBlocks(model.root, surface, LOW)
+    stand.add(blocks.mesh)
     const shade = new THREE.Mesh(new THREE.PlaneGeometry(GAP, 24), shadow)
     shade.rotation.x = -Math.PI / 2
-    shade.position.x = index * GAP
+    shade.position.set(index * GAP, LOW + 0.03, 0)
     shade.receiveShadow = true
     scene.add(stand, shade)
-    uniforms.uMold.value[index].set(...model.mold, 0)
+    uniforms.uPlot.value[index].set(...model.plot, 0)
     kits.push(kit)
-    actors.push({ model, stand, surface, shade })
+    actors.push({ model, stand, blocks, shade })
   }
 
   /** Where the camera stands for an act, and what it looks at. */
@@ -221,19 +224,20 @@ export const createCareer = (
     small
       ? view(new THREE.Vector3(GAP * 0.7, 4, 0), [-0.7, 0.42, 1], 34, 80)
       : view(new THREE.Vector3(middle - 2, 5, 0), [-1, 0.44, 0.5], 50, 170),
-    ...jobs.map((job, i) =>
-      view(
-        new THREE.Vector3(i * GAP, 4.7, 0),
+    ...jobs.map((job, i) => {
+      const { tall, look: [x, y] = [0, 4.7] } = MODELS[job]
+      return view(
+        new THREE.Vector3(i * GAP + x, y, 0),
         [i % 2 ? -0.5 : -0.3, 0.4, 1],
-        MODELS[job].tall,
+        tall,
         46
       )
-    ),
+    }),
   ]
   const look = new THREE.Vector3()
 
   return {
-    draw({ act, time, since, pointer, spin }) {
+    draw({ act, time, pointer }) {
       if (actors.length < jobs.length) buildNext()
 
       const from = Math.min(views.length - 2, Math.floor(act))
@@ -257,39 +261,21 @@ export const createCareer = (
       sun.target.position.set(look.x, 0, 0)
       sun.position.set(look.x - 9, 20, 10)
 
-      const sinking = during(act, 0.08, 0.36)
-      actors.forEach(({ model, stand, surface, shade }, i) => {
+      actors.forEach(({ model, stand, blocks, shade }, i) => {
         const job = i + 1
-        const { root, height, pose, live } = model
-        const here = Math.min(1, Math.max(0, (act - job + 0.62) / 0.58))
-        const mold =
-          act < 0.36
-            ? during(act, 0, 0.1)
-            : Math.max(
-                1 - during(act, 0.36, 0.5),
-                during(act, job - 0.82, job - 0.64)
-              ) *
-              (1 - during(act, job - 0.26, job - 0.02))
-        uniforms.uMold.value[i].z = mold
-        const top = LOW + 0.02 + (MOLD - LOW) * mold
-        surface.constant = -top
-        shade.position.y = top + 0.02
-
-        const first = act < 0.36
+        const built =
+          act < 0.4
+            ? 1 - Math.min(1, Math.max(0, (act - 0.04) / 0.34))
+            : Math.min(1, Math.max(0, (act - job + 0.72) / 0.68))
+        blocks.build(built)
+        uniforms.uPlot.value[i].z = blocks.taken(built)
         stand.visible = shade.visible =
-          (first || here > 0.001) && (act < 1 || Math.abs(act - job) < 2.2)
-        if (!stand.visible) return
-        root.position.y = 0
-        pose(first ? 1 : here, 0)
-        if (first || here === 1) live?.(time)
-        // On the way out of the first view they go down whole.
-        if (first) root.position.y -= height * 1.15 * sinking
-        stand.rotation.y = spin
+          built > 0 && (act < 1 || Math.abs(act - job) < 2.2)
+        if (built > 0.5) model.live?.(time)
       })
 
       uniforms.uAct.value = act
       uniforms.uTime.value = time
-      uniforms.uSince.value = since
       uniforms.uFocus.value.copy(look)
       uniforms.uFade.value = a.fade + (b.fade - a.fade) * step
       uniforms.uPointer.value.set(
@@ -306,6 +292,7 @@ export const createCareer = (
       })
       ground.material.dispose()
       shadow.dispose()
+      actors.forEach(({ blocks }) => blocks.destroy())
       kits.forEach(kit => kit.destroy())
       environment.dispose()
       renderer.dispose()

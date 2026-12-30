@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import {
   createPart,
-  during,
   roundedPlane,
   roundedSlab,
   type Kit,
@@ -136,22 +135,15 @@ export const createCourse = (kit: Kit): Model => {
   pen.position.set(-3.6, 0.2, 4.6)
 
   root.add(stack, reader, pen)
+  let foot = 0
+  books.forEach((book, i) => {
+    book.position.y = foot
+    foot += sizes[i][1]
+  })
+  cap.position.y = foot
+
   return {
     root,
-    height: 9.5,
-    mold: [10, 6],
-    pose(t) {
-      let foot = 0
-      books.forEach((book, i) => {
-        const up = during(t, i * 0.05, 0.5 + i * 0.08)
-        book.position.y = foot - 7 * (1 - up)
-        book.rotation.y = turns[i] - (1 - up) * 0.5
-        foot += sizes[i][1]
-      })
-      cap.position.y = foot - 8 * (1 - during(t, 0.2, 0.78))
-      cap.rotation.y = 0.1 + 1.6 * (1 - during(t, 0.3, 1))
-      reader.position.y = -10.5 * (1 - during(t, 0.12, 0.85))
-      pen.position.y = 0.2 - 1.5 * (1 - during(t, 0.6, 1))
-    },
+    plot: [10, 6],
   }
 }

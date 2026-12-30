@@ -6,12 +6,8 @@ export type Frame = {
   act: number
   /** Seconds of motion so far. Pausing stops it. */
   time: number
-  /** Seconds since the last ring of light left the stem. */
-  since: number
   /** The pointer over the picture, -1 to 1 on each axis, and how much it counts. */
   pointer: { x: number; y: number; weight: number }
-  /** Extra turn, in radians, after a click. */
-  spin: number
 }
 
 /** Where the picture sits in the canvas, in CSS pixels: its center and its height. */

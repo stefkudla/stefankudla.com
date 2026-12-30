@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import {
   createPart,
-  during,
   roundedPlane,
   roundedSlab,
   type Kit,
@@ -203,23 +202,10 @@ export const createBuilder = (kit: Kit): Model => {
       .multiply(spin.setFromEuler(new THREE.Euler(0, Math.PI, 0)))
   }
 
-  let there = 0
+  reach(1)
   return {
     root,
-    height: 11,
-    mold: [9.5, 6.5],
-    pose(t) {
-      page.position.y = -11.5 * (1 - during(t, 0, 0.55))
-      arm.position.y = -12 * (1 - during(t, 0.1, 0.65))
-      slots.forEach(([group], i) => {
-        const on = during(t, 0.4 + i * 0.08, 0.62 + i * 0.09)
-        group.position.z = 0.4 + (1 - on) * 3
-        group.scale.setScalar(Math.max(0.001, on))
-      })
-      there = during(t, 0.55, 1)
-      reach(1 + (1 - there) * 3)
-      if (t < 0.65) held.position.y += arm.position.y * 0.5
-    },
-    live: time => reach(1 + (1 - there) * 3 + Math.sin(time * 0.9) * 0.45),
+    plot: [9.5, 6.5],
+    live: time => reach(1 + Math.sin(time * 0.9) * 0.45),
   }
 }

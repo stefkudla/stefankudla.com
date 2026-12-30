@@ -3,7 +3,6 @@ import curbcheck from '@/assets/projects/curbcheck-screen.webp'
 import jesus from '@/assets/projects/jesus-screen.webp'
 import {
   createPart,
-  during,
   roundedPlane,
   roundedSlab,
   type Kit,
@@ -123,16 +122,10 @@ export const createDevices = (kit: Kit): Model => {
   phone.rotation.y = -0.36
 
   root.add(laptop, phone)
+  hinge.rotation.x = -0.3
+
   return {
     root,
-    height: 10.5,
-    mold: [9.5, 6],
-    pose(t) {
-      laptop.position.y = -11 * (1 - during(t, 0, 0.55))
-      // It comes up closed, then opens.
-      hinge.rotation.x = Math.PI / 2 - (Math.PI / 2 + 0.3) * during(t, 0.38, 1)
-      phone.position.y = -10 * (1 - during(t, 0.25, 0.85))
-      phoneBody.position.y = 4.75 + 1.6 * (1 - during(t, 0.6, 1))
-    },
+    plot: [9.5, 6],
   }
 }

@@ -1,12 +1,5 @@
 import * as THREE from 'three'
-import {
-  createPart,
-  drawMark,
-  during,
-  type Kit,
-  type Model,
-  type Vec,
-} from './kit'
+import { createPart, drawMark, type Kit, type Model, type Vec } from './kit'
 
 const ROWS = ['1234567890-', 'QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM,.?']
 const PLATEN: Vec = [0, 5.35, -2.7]
@@ -309,14 +302,11 @@ export const createTypewriter = (kit: Kit): Model => {
 
   return {
     root,
-    height: 12.5,
-    mold: [7.5, 7],
-    pose(t, detail) {
-      root.position.y = -14 * (1 - during(t, 0, 0.62))
-      keysGroup.position.y = -0.9 * (1 - during(t, 0.5, 0.8))
-      // The carriage slides back as the paper comes up.
-      carriageGroup.position.x = 2.6 * (1 - during(t, 0.5, 0.95)) - 0.9 * detail
-      const out = 0.3 + 0.42 * during(t, 0.55, 1) + 0.28 * detail
+    plot: [7.5, 7],
+    pose(detail) {
+      // The paper comes further up, and the carriage goes along with it.
+      const out = 0.72 + 0.28 * detail
+      carriageGroup.position.x = -0.9 * detail
       paper.scale.set(1, out, 1)
       paper.material.map!.repeat.set(1, out)
       paper.material.map!.offset.set(0, 1 - out)
