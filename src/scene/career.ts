@@ -19,18 +19,24 @@ import { createWebsite } from './models/website'
 import { createRenderer, fitTo, FOV, type Scene } from './renderer'
 import { studio, type Strip } from './studio'
 
-/** Each model, and how much height the picture takes in to fit it. `look`
+/** Each model, and how much height the picture takes in to fit it, or on a
+ * `phone` if it's too wide for one. `look`
  * is the middle of the picture, across and up, where that isn't the usual. */
 const MODELS: Record<
   Work,
-  { create: (kit: Kit) => Model; tall: number; look?: [number, number] }
+  {
+    create: (kit: Kit) => Model
+    tall: number
+    phone?: number
+    look?: [number, number]
+  }
 > = {
   courses: { create: createCourse, tall: 23.5 },
   websites: { create: createWebsite, tall: 21 },
   content: { create: createContent, tall: 24 },
   builder: { create: createBuilder, tall: 22.5 },
   payments: { create: createPayments, tall: 25, look: [-1.4, 5.6] },
-  studio: { create: createOffice, tall: 26, look: [-0.6, 5.7] },
+  studio: { create: createOffice, tall: 21.5, phone: 28.5, look: [-0.2, 3.7] },
 }
 
 const GAP = 27 // columns from one model to the next
@@ -225,11 +231,11 @@ export const createCareer = (
       ? view(new THREE.Vector3(GAP * 0.7, 4, 0), [-0.7, 0.42, 1], 34, 80)
       : view(new THREE.Vector3(middle - 2, 5, 0), [-1, 0.44, 0.5], 50, 170),
     ...jobs.map((job, i) => {
-      const { tall, look: [x, y] = [0, 4.7] } = MODELS[job]
+      const { tall, phone = tall, look: [x, y] = [0, 4.7] } = MODELS[job]
       return view(
         new THREE.Vector3(i * GAP + x, y, 0),
         [i % 2 ? -0.5 : -0.3, 0.4, 1],
-        tall,
+        small ? phone : tall,
         46
       )
     }),

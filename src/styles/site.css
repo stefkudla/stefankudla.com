@@ -225,7 +225,7 @@ body {
 }
 
 /* Going up to the desk on the About page: the scene takes the whole window,
-   and at the end the real page of its screen fades in exactly over it. */
+   and at the end the real page of its screen takes over from a drawing of it. */
 .skyline::before {
   content: '';
   position: absolute;
@@ -280,11 +280,14 @@ body:has(.skyline[data-live]) .desk-hit {
   border: 0;
   background: none;
   color: var(--color-fore-secondary);
-  touch-action: pinch-zoom; /* only what scrolls in it moves */
-}
-.desk[open] {
   display: grid;
   place-items: center;
+  touch-action: pinch-zoom; /* only what scrolls in it moves */
+}
+/* Closed, it still has its shape, because the 3D monitor shows a drawing of it. */
+.desk:not([open]) {
+  visibility: hidden;
+  pointer-events: none;
 }
 .desk::backdrop {
   background: none;
@@ -302,11 +305,11 @@ body:not(:has(.skyline[data-near])) .desk::backdrop {
   background: #0a0e1b;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 200ms, visibility 200ms;
 }
 .desk[data-there] .desk-screen {
   opacity: 1;
   visibility: visible;
+  transition: opacity 150ms;
 }
 @media (min-width: 900px) {
   .desk-screen {
@@ -344,7 +347,6 @@ body:not(:has(.skyline[data-near])) .desk::backdrop {
 .editor-files button:hover {
   color: var(--color-fore-primary);
 }
-.desk-menu button[aria-pressed='true'],
 .editor-files button[aria-pressed='true'] {
   color: var(--color-fore-primary);
   border-color: var(--color-accent);
@@ -354,17 +356,6 @@ body:not(:has(.skyline[data-near])) .desk::backdrop {
   align-items: center;
   gap: 0.4rem;
   margin-left: auto;
-}
-.desk-app {
-  flex: 1;
-  min-height: 0;
-}
-.editor {
-  display: flex;
-  flex-direction: column;
-}
-.desk-app[hidden] {
-  display: none;
 }
 .editor-files {
   display: flex;
@@ -399,113 +390,6 @@ body:not(:has(.skyline[data-near])) .desk::backdrop {
   color: #6f7fa3;
 }
 
-.session {
-  --at: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.session-bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1.25rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-line);
-  font-variant-numeric: tabular-nums;
-}
-.session-bar button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 6rem;
-  justify-content: center;
-  background: var(--color-accent);
-  color: #fff;
-  font-weight: 600;
-}
-.session-bar p {
-  flex: 1 1 18rem;
-  font-size: 0.875rem;
-  color: var(--color-fore-subtle);
-}
-.session-grid {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(6.5rem, 0.8fr);
-  grid-template-rows: auto repeat(4, minmax(3.5rem, 1fr));
-  gap: 3px;
-  padding: 3px;
-}
-.session-track {
-  padding: 0.5rem 0.6rem;
-  background: #131a2e;
-  font-size: 0.8125rem;
-  color: var(--color-fore-primary);
-}
-.session-clip {
-  --clip: #1a55dd;
-  position: relative;
-  overflow: hidden;
-  padding: 0.5rem;
-  background: color-mix(in srgb, var(--clip) 34%, var(--color-ink));
-}
-.session-clip[data-track='1'] {
-  --clip: #7a5cff;
-}
-.session-clip[data-track='2'] {
-  --clip: #1f9fd6;
-}
-.session-clip[data-track='3'] {
-  --clip: #9db8ff;
-}
-.session-clip svg {
-  width: 100%;
-  height: 100%;
-  fill: color-mix(in srgb, var(--clip) 45%, #fff);
-}
-@media (hover: hover) {
-  .session-clip:hover {
-    background: color-mix(in srgb, var(--clip) 52%, var(--color-ink));
-  }
-}
-.session-clip[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--clip) 78%, var(--color-ink));
-}
-.session-clip[aria-pressed='true'] svg {
-  fill: #fff;
-}
-/* Where the music is. */
-.session-clip[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  left: 0.5rem;
-  width: calc(100% - 1rem);
-  border-left: 2px solid #fff;
-  transform: translateX(calc(var(--at) * 100%));
-}
-.session-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.75rem;
-  background: #131a2e;
-  color: var(--color-fore-primary);
-  text-align: left;
-}
-@media (hover: hover) {
-  .session-row:hover {
-    background: var(--color-line);
-  }
-}
-.session-row small {
-  display: block;
-  color: var(--color-fore-subtle);
-}
 @media (max-width: 379px) {
   .desk-menu {
     padding-inline: 0.5rem 0;
@@ -517,15 +401,6 @@ body:not(:has(.skyline[data-near])) .desk::backdrop {
     padding-inline: 0.6rem;
   }
 }
-@media (max-width: 599px) {
-  .session-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(5.5rem, auto);
-  }
-  .session-clip {
-    padding: 0.3rem;
-  }
-}
-
 /* A row or cell you can press: the whole of it lights. */
 :where(.cell) {
   display: block;

@@ -15,83 +15,6 @@ const SCREEN_UP = 4.35 // its middle, above the desk
 const MONITOR_X = 0.6
 const MONITOR_Z = -2
 
-/** What's on the screen: the way this site stores a job. */
-const CODE: [number, [string, string][]][] = [
-  [
-    0,
-    [
-      ['export const ', 'p'],
-      ['WORK_HISTORY', 'y'],
-      [' = [', 'w'],
-    ],
-  ],
-  [1, [['{', 'w']]],
-  [
-    2,
-    [
-      ['start', 'b'],
-      [': ', 'w'],
-      ["'2026-10'", 'g'],
-      [',', 'w'],
-    ],
-  ],
-  [
-    2,
-    [
-      ['company', 'b'],
-      [': ', 'w'],
-      ["'Well Coded Solutions'", 'g'],
-      [',', 'w'],
-    ],
-  ],
-  [
-    2,
-    [
-      ['role', 'b'],
-      [': ', 'w'],
-      ["'Founder'", 'g'],
-      [',', 'w'],
-    ],
-  ],
-  [1, [['},', 'w']]],
-  [1, [['{', 'w']]],
-  [
-    2,
-    [
-      ['start', 'b'],
-      [': ', 'w'],
-      ["'2024-09'", 'g'],
-      [',', 'w'],
-    ],
-  ],
-  [
-    2,
-    [
-      ['company', 'b'],
-      [': ', 'w'],
-      ["'Euronet Worldwide'", 'g'],
-      [',', 'w'],
-    ],
-  ],
-  [
-    2,
-    [
-      ['role', 'b'],
-      [': ', 'w'],
-      ["'Lead Full Stack Developer'", 'g'],
-      [',', 'w'],
-    ],
-  ],
-  [1, [['},', 'w']]],
-]
-const INKS: Record<string, string> = {
-  p: '#d946ef',
-  y: '#fcd34d',
-  w: '#dbe4f8',
-  b: '#7ba6ff',
-  g: '#8be0c0',
-}
-
 /** For About: a desk for writing software and for recording. */
 export const createDesk = (kit: Kit): Model => {
   const root = new THREE.Group()
@@ -127,46 +50,12 @@ export const createDesk = (kit: Kit): Model => {
         at: [5.2, y + tall - 0.35, 3.27],
       })
 
-  const code = kit.drawn(1280, 730, true, context => {
+  // Its picture is painted later, from the page it opens to.
+  const code = kit.drawn(1280, 720, true, context => {
     context.fillStyle = '#0a0e1b'
-    context.fillRect(0, 0, 1280, 730)
-    context.fillStyle = '#131a2e'
-    context.fillRect(0, 0, 1280, 62)
-    context.fillRect(0, 0, 250, 730)
-    context.fillStyle = '#1966ff'
-    context.fillRect(250, 58, 260, 4)
-    context.font = `500 25px ${kit.mono}`
-    context.fillStyle = '#dbe4f8'
-    context.fillText('profile.ts', 306, 40)
-    const files = [
-      'src',
-      '  app',
-      '  components',
-      '  lib',
-      '    career.ts',
-      '    profile.ts',
-      '  scene',
-      '    card.ts',
-      '    desk.ts',
-    ]
-    files.forEach((name, i) => {
-      context.fillStyle = name.includes('profile') ? '#ffffff' : '#8392b3'
-      context.font = `500 20px ${kit.mono}`
-      context.fillText(name, 20, 112 + i * 42)
-    })
-    context.font = `500 32px ${kit.mono}`
-    CODE.forEach(([indent, words], i) => {
-      const y = 124 + i * 54
-      context.fillStyle = '#4a5878'
-      context.fillText(String(i + 1).padStart(2), 272, y)
-      let x = 340 + indent * 38
-      for (const [word, ink] of words) {
-        context.fillStyle = INKS[ink]
-        context.fillText(word, x, y)
-        x += context.measureText(word).width
-      }
-    })
-  })
+    context.fillRect(0, 0, 1280, 720)
+  }) as THREE.MeshBasicMaterial
+
   // The display: a thin slab of metal with an even black edge, held by one
   // folded sheet that runs down the back and out under it.
   const monitor = createPart()
@@ -457,6 +346,14 @@ export const createDesk = (kit: Kit): Model => {
     screen: {
       at: [MONITOR_X, TOP + SCREEN_UP, MONITOR_Z + 0.182],
       size: SCREEN,
+      paint(width, height, draw) {
+        const map = code.map as THREE.CanvasTexture<HTMLCanvasElement>
+        map.image.width = width
+        map.image.height = height
+        draw(map.image.getContext('2d')!)
+        map.dispose() // it may have a new size
+        map.needsUpdate = true
+      },
     },
   }
 }

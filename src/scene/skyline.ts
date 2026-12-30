@@ -310,19 +310,26 @@ export const createSkyline = (
           0
         )
     },
+    /** The model's screen, for whoever knows what's on it. */
+    screen: () => lead?.model.screen,
     /**
      * Goes `near` to the model's screen, 0 to 1. At 1 the camera is square to
-     * it, and the screen is `share` of the picture's height.
+     * it, and a page of `width` by `height` pixels in the middle of a picture
+     * `tall` pixels high lies exactly over the screen, from its top left.
      */
-    approach(near: number, share: number) {
+    approach(near: number, width: number, height: number, tall: number) {
       const target = lead?.model.screen
       if (!lead || !target) return
+      const [across, down] = target.size.map(side => side * lead!.scale)
+      const pixel = across / Math.max(width, (height * across) / down)
       screen
         .set(...target.at)
         .multiplyScalar(lead.scale)
         .setY(target.at[1] * lead.scale + LOW)
-      const tall = (target.size[1] * lead.scale) / share
-      const away = tall / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+      screen.x += (width * pixel - across) / 2
+      screen.y -= (height * pixel - down) / 2
+      const away =
+        (tall * pixel) / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
       camera.position
         .copy(stood)
         .lerp(facing.copy(screen).setZ(screen.z + away), near)

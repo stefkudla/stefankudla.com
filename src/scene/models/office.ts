@@ -1,206 +1,266 @@
 import * as THREE from 'three'
-import {
-  createPart,
-  roundedPlane,
-  roundedSlab,
-  type Kit,
-  type Model,
-} from './kit'
+import { createPart, roundedPlane, type Kit, type Model, type Vec } from './kit'
 import { words } from './screens'
 
-/** Well Coded Solutions: a studio in Las Vegas, some years from now. */
+const FLOOR = 0.3
+const WALL = 2.4 // how far forward the front wall is
+const LOW = 1 // where the roof's two halves meet, across
+const LEFT = -6.8
+const RIGHT = 7.2
+
+/** The underside of the roof, which rises both ways from where it folds. */
+const eaves = (x: number) =>
+  3.35 + (x < LOW ? (LOW - x) * 0.19 : (x - LOW) * 0.2)
+
+/** Well Coded Solutions: a mid-century house in Las Vegas, at dusk. */
 export const createOffice = (kit: Kit): Model => {
   const root = new THREE.Group()
 
-  const room = (
-    w: number,
-    h: number,
-    draw: (c: CanvasRenderingContext2D) => void
-  ) =>
-    kit.drawn(w, h, true, context => {
-      const light = context.createLinearGradient(0, 0, 0, h)
-      light.addColorStop(0, '#bcd3ff')
-      light.addColorStop(1, '#4c86f5')
-      context.fillStyle = light
-      context.fillRect(0, 0, w, h)
-      draw(context)
-    })
-  /** A desk with a screen and someone's chair, seen through the window. */
-  const desk = (
-    context: CanvasRenderingContext2D,
-    x: number,
-    floor: number
-  ) => {
-    context.fillStyle = '#12307e'
-    context.fillRect(x, floor - 90, 190, 10)
-    context.fillRect(x + 10, floor - 80, 8, 80)
-    context.fillRect(x + 172, floor - 80, 8, 80)
-    context.fillRect(x + 50, floor - 176, 100, 66)
-    context.fillRect(x + 94, floor - 112, 12, 24)
-    context.beginPath()
-    context.roundRect(x + 72, floor - 74, 56, 40, 10)
-    context.fill()
-    context.fillRect(x + 97, floor - 36, 6, 30)
+  /** A flat shape in the wall's plane, with a picture stretched across it. */
+  const pane = (points: [number, number][]) => {
+    const geometry = new THREE.ShapeGeometry(
+      new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)))
+    )
+    geometry.computeBoundingBox()
+    const { min, max } = geometry.boundingBox!
+    const position = geometry.getAttribute('position')
+    const uv = geometry.getAttribute('uv')
+    for (let i = 0; i < position.count; i++)
+      uv.setXY(
+        i,
+        (position.getX(i) - min.x) / (max.x - min.x),
+        (position.getY(i) - min.y) / (max.y - min.y)
+      )
+    return geometry
   }
-  const inside = room(900, 400, context => {
-    for (const x of [140, 450, 760]) {
-      context.fillStyle = '#12307e'
-      context.fillRect(x - 1, 0, 3, 60)
+
+  // The room behind the glass: a desk, a lounge chair and round lamps.
+  const inside = kit.drawn(1400, 840, true, context => {
+    const light = context.createLinearGradient(0, 0, 0, 840)
+    light.addColorStop(0, '#dce8ff')
+    light.addColorStop(0.55, '#a9c6ff')
+    light.addColorStop(1, '#4c86f5')
+    context.fillStyle = light
+    context.fillRect(0, 0, 1400, 840)
+    context.fillStyle = '#12307e'
+    for (const [x, y, size] of [
+      [330, 420, 58],
+      [480, 350, 40],
+      [1010, 440, 52],
+    ]) {
+      context.fillRect(x - 2, 0, 4, y)
       context.fillStyle = '#fff'
       context.beginPath()
-      context.arc(x, 74, 20, 0, Math.PI * 2)
+      context.arc(x, y, size, 0, Math.PI * 2)
       context.fill()
+      context.fillStyle = '#12307e'
     }
-    desk(context, 60, 400)
-    desk(context, 355, 400)
-    desk(context, 650, 400)
+    // The desk, on legs that lean out.
+    context.fillRect(150, 660, 420, 18)
+    context.lineWidth = 12
+    context.lineCap = 'round'
+    context.strokeStyle = '#12307e'
+    const line = (...points: number[]) => {
+      context.beginPath()
+      for (let i = 0; i < points.length; i += 2)
+        context.lineTo(points[i], points[i + 1])
+      context.stroke()
+    }
+    line(190, 670, 165, 836)
+    line(530, 670, 555, 836)
+    context.fillRect(280, 510, 180, 112)
+    context.fillRect(362, 620, 16, 44)
+    // The chair.
+    context.lineWidth = 34
+    context.lineJoin = 'round'
+    line(1130, 560, 1080, 730, 920, 716)
+    context.lineWidth = 10
+    line(1070, 740, 1100, 836)
+    line(940, 730, 915, 836)
   })
 
-  /** A flat rounded shape lying down, its foot at `y`. */
-  const plate = (w: number, d: number, height: number, radius: number) =>
-    roundedSlab(w, d, height, radius, Math.min(0.05, height / 4))
-      .rotateX(-Math.PI / 2)
-      .translate(0, height / 2, 0)
+  const house = createPart()
+  /** The walls, up to the roof, from one side to the other. */
+  const body = new THREE.ExtrudeGeometry(
+    new THREE.Shape(
+      (
+        [
+          [LEFT, FLOOR],
+          [RIGHT, FLOOR],
+          [RIGHT, eaves(RIGHT)],
+          [LOW, eaves(LOW)],
+          [LEFT, eaves(LEFT)],
+        ] as const
+      ).map(([x, y]) => new THREE.Vector2(x, y))
+    ),
+    { depth: 5.4, bevelEnabled: false }
+  ).translate(0, 0, WALL - 5.4)
+  house
+    .box(kit.slate, [17.4, FLOOR, 10], { at: [0, 0, 0.8] }, 0.06)
+    .add(kit.navy, body)
 
-  // The lobby: a long low room, glass all along the front.
-  const lobby = createPart()
-    .add(kit.dark, plate(14.6, 10.4, 0.3, 1.6), { at: [0, 0, 0.6] })
-    .add(kit.lit, plate(14.66, 10.46, 0.06, 1.62), { at: [0, 0.14, 0.6] })
-    .add(kit.glass, plate(12.4, 7, 2.9, 1.2), { at: [0, 0.3, -0.4] })
-    .add(kit.white, plate(13.8, 8.8, 0.36, 1.8), { at: [0, 3.2, 0] })
-    .add(kit.lit, plate(13.86, 8.86, 0.07, 1.82), { at: [0, 3.24, 0] })
-    .add(inside, new THREE.PlaneGeometry(9.4, 2.5), { at: [0, 1.72, 3.13] })
-    .box(kit.steel, [3.2, 0.12, 1.6], { at: [0, 0.3, 4.2] })
-  for (let i = 0; i <= 8; i++)
-    lobby.box(kit.steel, [0.09, 2.8, 0.16], {
-      at: [-4.7 + i * 1.175, 0.4, 3.16],
-    })
-  // The roof reaches out over the door, on two leaning legs.
-  for (const x of [-6, 6])
-    lobby.rod(kit.white, [0.16, 0.1], 3.2, {
-      at: [x, 1.7, 3.5],
-      turn: [0.16, 0, x > 0 ? -0.12 : 0.12],
-    })
-  // Still water along the front.
-  lobby
-    .add(kit.lit, plate(4.9, 2.1, 0.05, 0.5), { at: [-4.4, 0.3, 4.4] })
-    .add(kit.glass, plate(4.7, 1.9, 0.09, 0.45), { at: [-4.4, 0.3, 4.4] })
+  // The roof: two thin wings with a lit line under the front edge.
+  for (const [from, to] of [
+    [LEFT - 2.1, LOW],
+    [LOW, RIGHT + 1.5],
+  ]) {
+    const rise = eaves(to) - eaves(from)
+    const long = Math.hypot(to - from, rise)
+    const turn: Vec = [0, 0, Math.atan2(rise, to - from)]
+    const middle = (from + to) / 2
+    const under = (eaves(from) + eaves(to)) / 2
+    house
+      .box(
+        kit.white,
+        [long + 0.1, 0.34, 8.8],
+        { at: [middle, under, 0.4], turn },
+        0.06
+      )
+      .box(
+        kit.lit,
+        [long - 0.2, 0.05, 0.05],
+        { at: [middle, under + 0.02, 4.81], turn },
+        0.02
+      )
+  }
 
-  // The tower: every floor turns a little further than the one under it.
-  const FLOORS = 11
-  const STOREY = 0.84
-  const tower = createPart()
-  const light = room(80, 80, () => {})
-  for (let floor = 0; floor < FLOORS; floor++) {
-    const turn = floor * 0.135 - 0.3
-    const size = 1 - Math.abs(floor - 4) * 0.012 - floor * 0.02
-    const [w, d] = [7.6 * size, 5.8 * size]
-    const y = 3.56 + floor * STOREY
-    const place = { turn: [0, turn, 0] as [number, number, number] }
-    tower
-      .add(kit.glass, plate(w, d, STOREY - 0.08, 1.1), {
-        at: [0, y, 0],
-        ...place,
-      })
-      .add(kit.white, plate(w + 0.42, d + 0.42, 0.1, 1.28), {
-        at: [0, y + STOREY - 0.1, 0],
-        ...place,
-      })
-    tower.add(kit.lit, plate(w + 0.46, d + 0.46, 0.045, 1.3), {
-      at: [0, y + STOREY - 0.13, 0],
-      ...place,
+  // Glass from the floor to the roof, and round the corner.
+  const GLASS = 0
+  house.add(
+    inside,
+    pane([
+      [LEFT + 0.1, FLOOR],
+      [GLASS, FLOOR],
+      [GLASS, eaves(GLASS)],
+      [LEFT + 0.1, eaves(LEFT + 0.1)],
+    ]),
+    { at: [0, 0, WALL + 0.02] }
+  )
+  const side = 4.6
+  const tall = eaves(LEFT) - FLOOR
+  house.add(inside, new THREE.PlaneGeometry(side, tall), {
+    at: [LEFT - 0.02, FLOOR + tall / 2, WALL - side / 2],
+    turn: [0, -Math.PI / 2, 0],
+  })
+  for (let i = 0; i <= 4; i++) {
+    const x = LEFT + (i / 4) * (GLASS - LEFT)
+    house.box(kit.dark, [0.13, eaves(x) - FLOOR, 0.2], {
+      at: [x, FLOOR, WALL + 0.05],
     })
-    // Windows down all four sides, some with someone still at work.
-    const [c, s] = [Math.cos(turn), Math.sin(turn)]
-    for (const [side, wide, deep] of [
-      [0, w, d],
-      [1, d, w],
-      [2, w, d],
-      [3, d, w],
-    ]) {
-      const count = Math.round((wide - 2.2) / 0.68)
-      const step = (wide - 2.2) / count
-      const facing = (side * Math.PI) / 2
-      for (let i = 0; i <= count; i++) {
-        const across = -(wide - 2.2) / 2 + i * step
-        const put = (sideways: number, out: number): [number, number] => {
-          const x = sideways * Math.cos(facing) + out * Math.sin(facing)
-          const z = -sideways * Math.sin(facing) + out * Math.cos(facing)
-          return [x * c + z * s, -x * s + z * c]
-        }
-        const [fx, fz] = put(across, deep / 2 + 0.04)
-        tower.box(
-          kit.steel,
-          [0.07, STOREY - 0.12, 0.14],
-          { at: [fx, y, fz], turn: [0, turn + facing, 0] },
-          0.02
-        )
-        if (i === count || (i * 7 + floor * 5 + side * 3) % 4 > 1) continue
-        const [lx, lz] = put(across + step / 2, deep / 2 + 0.015)
-        tower.add(light, new THREE.PlaneGeometry(step - 0.1, STOREY - 0.24), {
-          at: [lx, y + (STOREY - 0.12) / 2, lz],
-          turn: [0, turn + facing, 0],
+  }
+  for (const back of [side / 2, side])
+    house.box(kit.dark, [0.2, tall, 0.13], {
+      at: [LEFT - 0.05, FLOOR, WALL - back],
+    })
+  house
+    .box(kit.dark, [GLASS - LEFT, 0.12, 0.18], {
+      at: [(LEFT + GLASS) / 2, 3.1, WALL + 0.05],
+    })
+    .box(kit.dark, [0.18, 0.12, side], {
+      at: [LEFT - 0.05, 3.1, WALL - side / 2],
+    })
+
+  // The front door, the one bright thing on the wall.
+  house
+    .box(kit.blue, [1.35, 2.8, 0.14], { at: [1, FLOOR, WALL + 0.08] }, 0.04)
+    .rod(kit.chrome, 0.1, 0.12, {
+      at: [1.42, 1.7, WALL + 0.2],
+      turn: [Math.PI / 2, 0, 0],
+    })
+  for (let i = 0; i < 3; i++)
+    house.box(kit.lit, [0.42, 0.42, 0.04], {
+      at: [1, 1.05 + i * 0.66, WALL + 0.14],
+    })
+
+  // A screen of breeze blocks, with light coming through.
+  const BLOCK = 0.86
+  const square = new THREE.Shape()
+  const half = BLOCK / 2 - 0.015
+  square.moveTo(-half, -half)
+  square.lineTo(half, -half).lineTo(half, half).lineTo(-half, half)
+  for (const [x, y] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    // Four petals, a quarter of a circle each.
+    const petal = new THREE.Path()
+    petal.moveTo(x * 0.035, y * 0.035)
+    petal.quadraticCurveTo(x * 0.035, y * 0.38, x * 0.38, y * 0.38)
+    petal.quadraticCurveTo(x * 0.38, y * 0.035, x * 0.035, y * 0.035)
+    square.holes.push(petal)
+  }
+  const block = new THREE.ExtrudeGeometry(square, {
+    depth: 0.16,
+    bevelEnabled: false,
+    curveSegments: 5,
+  })
+  const [across, up] = [6, 4]
+  const start = 2.45
+  for (let i = 0; i < across; i++)
+    for (let k = 0; k < up; k++)
+      house.add(kit.white, block.clone(), {
+        at: [start + (i + 0.5) * BLOCK, FLOOR + (k + 0.5) * BLOCK, WALL + 0.55],
+      })
+  block.dispose()
+  house.add(kit.lit, new THREE.PlaneGeometry(across * BLOCK, up * BLOCK), {
+    at: [start + (across * BLOCK) / 2, FLOOR + (up * BLOCK) / 2, WALL + 0.3],
+  })
+
+  // Thin posts hold the wide eaves, and a chimney goes up through the roof.
+  for (const x of [LEFT - 1.5, -2.6, LOW + 0.95])
+    house.rod(kit.steel, 0.085, eaves(x) - FLOOR, {
+      at: [x, (eaves(x) + FLOOR) / 2, 4.2],
+    })
+  house.box(kit.slate, [1.9, 6.7, 1.2], { at: [3.9, 0, -0.9] }, 0.06)
+  house.box(kit.white, [2.2, 0.18, 1.5], { at: [3.9, 6.7, -0.9] }, 0.05)
+
+  // The pool, in the shape they all were.
+  const kidney = (grow: number) =>
+    new THREE.ShapeGeometry(
+      new THREE.Shape(
+        Array.from({ length: 48 }, (_, i) => {
+          const turn = (i / 48) * Math.PI * 2
+          const dent = 0.62 * Math.exp(-((turn - Math.PI / 2) ** 2) * 2.2)
+          return new THREE.Vector2(
+            Math.cos(turn) * (3.5 + grow),
+            Math.sin(turn) * (1.45 + grow) - dent
+          )
         })
-      }
-    }
-  }
-  const high = tower.build()
-  high.position.set(1.7, 0, -0.9)
-
-  const spire = createPart()
-    .add(kit.white, plate(3.4, 2.6, 0.3, 0.9))
-    .rod(kit.steel, [0.03, 0.12], 1.8, { at: [0, 1.1, 0] })
-    .rod(kit.lit, 0.09, 0.16, { at: [0, 2.05, 0] })
-    .build()
-  spire.position.set(1.7, 3.56 + FLOORS * STOREY, -0.9)
-  spire.rotation.y = FLOORS * 0.135 - 0.3
-
-  // A tilted ring in the air around it, with cars going round.
-  const loop = createPart()
-    .ring(kit.white, 6, 0.17, { turn: [Math.PI / 2, 0, 0] })
-    .ring(kit.lit, 6.19, 0.05, { turn: [Math.PI / 2, 0, 0] })
-    .ring(kit.lit, 5.81, 0.05, { turn: [Math.PI / 2, 0, 0] })
-  for (let i = 0; i < 5; i++) {
-    const turn = (i / 5) * Math.PI * 2
-    loop.box(
-      kit.blue,
-      [1.3, 0.42, 0.62],
-      {
-        at: [Math.sin(turn) * 6, 0.06, Math.cos(turn) * 6],
-        turn: [0, turn, 0],
-      },
-      0.18
+      )
+    ).rotateX(-Math.PI / 2)
+  const water = kit.drawn(8, 8, true, context => {
+    context.fillStyle = '#2f7bff'
+    context.fillRect(0, 0, 8, 8)
+  })
+  house
+    .box(kit.slate, [17.4, 0.16, 4.4], { at: [0, 0, 7.6] }, 0.05)
+    .add(kit.lit, kidney(0.16), { at: [-3.9, 0.175, 7.6] })
+    .add(water, kidney(0), { at: [-3.9, 0.19, 7.6] })
+  // Steps from the path to the door.
+  for (let i = 0; i < 3; i++)
+    house.box(
+      kit.white,
+      [2, 0.1, 0.95],
+      { at: [1, i === 0 ? FLOOR : 0.16, 5 + i * 1.45] },
+      0.03
     )
-    loop.box(
-      kit.lit,
-      [0.8, 0.14, 0.66],
-      {
-        at: [Math.sin(turn) * 6, 0.24, Math.cos(turn) * 6],
-        turn: [0, turn, 0],
-      },
-      0.05
-    )
-  }
-  const ring = loop.build()
-  const orbit = new THREE.Group()
-  orbit.add(ring)
-  orbit.position.set(1.7, 9.3, -0.9)
-  orbit.rotation.set(0.2, 0, -0.16)
 
-  const sign = kit.drawn(1200, 170, true, context => {
+  const sign = kit.drawn(1200, 200, true, context => {
     context.fillStyle = '#060b1c'
-    context.fillRect(0, 0, 1200, 170)
+    context.fillRect(0, 0, 1200, 200)
     context.textAlign = 'center'
     context.shadowColor = '#5b9bff'
-    context.shadowBlur = 26
-    words(context, kit.sans, 'Well Coded Solutions', '#fff', 600, 118, 96, 700)
+    context.shadowBlur = 24
+    words(context, kit.sans, 'Well Coded Solutions', '#fff', 600, 134, 100, 700)
   })
   const board = createPart()
-    .add(kit.lit, roundedSlab(9.9, 1.56, 0.12, 0.3), { at: [0, 0.73, 0] })
-    .add(kit.black, roundedSlab(9.8, 1.46, 0.24, 0.26), { at: [0, 0.73, 0] })
-    .add(sign, roundedPlane(9.6, 1.3, 0.2), { at: [0, 0.73, 0.125] })
+    .box(kit.black, [5.9, 1.12, 0.3], { at: [0, 0.16, 0] }, 0.05)
+    .box(kit.lit, [5.9, 0.05, 0.34], { at: [0, 1.28, 0] }, 0.02)
+    .add(sign, roundedPlane(5.7, 0.95, 0.04), { at: [0, 0.72, 0.16] })
     .build()
-  board.position.set(-0.6, 3.6, 3.7)
+  board.position.set(5.4, 0, 8.4)
 
   const palm = (height: number, lean: number) => {
     const part = createPart()
@@ -244,8 +304,8 @@ export const createOffice = (kit: Kit): Model => {
   }
   const palms = (
     [
-      [8.4, 1.6, 9.6, 0.9],
-      [-8.6, 2.8, 7.2, -0.7],
+      [8.9, -2.4, 10.2, 0.8],
+      [-9.4, 1.4, 7.8, -0.6],
     ] as const
   ).map(([x, z, height, lean]) => {
     const tree = palm(height, lean)
@@ -254,12 +314,11 @@ export const createOffice = (kit: Kit): Model => {
     return tree
   })
 
-  root.add(lobby.build(), high, spire, orbit, board)
+  root.add(house.build(), board)
   return {
     root,
-    plot: [10, 6.5],
+    plot: [10.5, 10],
     live(time) {
-      ring.rotation.y = time * 0.16
       palms.forEach((tree, i) => {
         tree.rotation.z = Math.sin(time * 0.7 + i * 2) * 0.012
       })

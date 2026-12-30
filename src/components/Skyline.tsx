@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import type { City, Layout } from '@/scene/skyline'
+import { paintPage } from './desk/paint'
 
 const SECONDS = 3
 const DeskComputer = dynamic(() => import('./desk/DeskComputer'))
@@ -98,10 +99,9 @@ const Skyline: React.FC = () => {
         height: toward(picture, height),
       })
       if (now > 0 && display.current) {
-        // On a phone the desk's screen covers the whole window.
-        const { width: w, height: h } = display.current.getBoundingClientRect()
-        city.current.approach(step, Math.max(h, (w * 9) / 16) / height)
-      } else city.current.approach(0, 1)
+        const page = display.current.getBoundingClientRect()
+        city.current.approach(step, page.width, page.height, height)
+      } else city.current.approach(0, 16, 9, 9)
       city.current.draw(move.current, yaw.current.now * (1 - step))
     }
     fit.current = place
@@ -215,6 +215,38 @@ const Skyline: React.FC = () => {
     }
   }, [pathname, layout, ready, stay])
 
+  /** Draws the desk's page, as it is now, on the monitor. */
+  const paint = useCallback(() => {
+    const page = display.current
+    const screen = city.current?.screen()
+    if (!page?.clientWidth || !screen) return
+    const { width, height } = page.getBoundingClientRect()
+    const [across, down] = screen.size
+    // A phone's page is the left of the monitor. See approach().
+    const full = Math.max(width, (height * across) / down)
+    const sharp = Math.min(devicePixelRatio, 2, 2560 / full)
+    screen.paint(
+      Math.round(full * sharp),
+      Math.round(((full * down) / across) * sharp),
+      context => {
+        context.scale(sharp, sharp)
+        paintPage(context, page, full)
+      }
+    )
+    wake.current()
+  }, [])
+  useEffect(() => {
+    if (!ready || layout !== 'about') return
+    let width = innerWidth
+    const onResize = () => {
+      // Not when a phone's toolbar comes and goes. Opening it paints it again.
+      if (innerWidth !== width) paint()
+      width = innerWidth
+    }
+    addEventListener('resize', onResize)
+    return () => removeEventListener('resize', onResize)
+  }, [ready, layout, paint])
+
   // The desk on the About page. Without the scene its screen just opens.
   useEffect(() => {
     const open = () => {
@@ -226,15 +258,19 @@ const Skyline: React.FC = () => {
       document.documentElement.style.overflow = 'hidden'
       setDesk(live ? 'moving' : 'there')
       if (!live) return
+      paint()
       near.current.now = 0.0001
       near.current.aim = 1
       wake.current()
     }
     addEventListener('desk:open', open)
     return () => removeEventListener('desk:open', open)
-  }, [])
+  }, [paint])
   const leave = () => {
     if (city.current && near.current.now) {
+      // It may be another file by now, or further down.
+      paint()
+      fit.current()
       setDesk('moving')
       near.current.aim = 0
       wake.current()
@@ -269,7 +305,9 @@ const Skyline: React.FC = () => {
           onClick={event => event.target === dialog.current && leave()}
         >
           <div ref={display} className="desk-screen">
-            {desk !== 'away' && <DeskComputer onClose={leave} />}
+            {(ready || desk !== 'away') && (
+              <DeskComputer onClose={leave} onChange={paint} />
+            )}
           </div>
         </dialog>
       )}
