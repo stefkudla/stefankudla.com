@@ -88,6 +88,8 @@ export const createKit = (
     steel: material(0xc9d4ec, 0.85, 0.28),
     chrome: material(0xffffff, 1, 0.14),
     dark: material(0x1a2338, 0.55, 0.42),
+    keycap: material(0x1b1917, 0.1, 0.55),
+    graphite: material(0x454039, 0.5, 0.42),
     black: material(0x080c16, 0.3, 0.55),
     rubber: material(0x101624, 0, 0.9),
     white: material(0xe8eefb, 0.05, 0.5),

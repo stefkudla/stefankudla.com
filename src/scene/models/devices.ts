@@ -13,85 +13,154 @@ import {
 export const createDevices = (kit: Kit): Model => {
   const root = new THREE.Group()
 
+  // The laptop is 31.3 by 22.1 by 1.6 cm, at 2.3 cm to a unit.
+  const WIDE = 13.6
+  const DEEP = 9.62
+  const DECK = 0.6 // the top of its lower half
+  const off = kit.drawn(4, 4, true, context => {
+    context.fillStyle = '#04060b'
+    context.fillRect(0, 0, 4, 4)
+  })
   const base = createPart()
-    .box(kit.steel, [13.6, 0.5, 9], { at: [0, 0.14, 0] }, 0.2)
-    .box(kit.black, [11.8, 0.06, 4.5], { at: [0, 0.61, -1.55] }, 0.02)
-    .box(kit.dark, [4.5, 0.03, 2.8], { at: [0, 0.63, 2.75] }, 0.01)
-    .box(kit.steel, [4.4, 0.035, 2.7], { at: [0, 0.635, 2.75] }, 0.01)
-    .rod(kit.black, 0.24, 11.6, {
-      at: [0, 0.6, -4.35],
+    .add(
+      kit.graphite,
+      roundedSlab(WIDE, DEEP, 0.46, 0.5, 0.07).rotateX(-Math.PI / 2),
+      { at: [0, DECK - 0.23, 0] }
+    )
+    // The well the keys sit in, and the trackpad with its fine gap.
+    .add(off, roundedPlane(11.9, 5.05, 0.14).rotateX(-Math.PI / 2), {
+      at: [0, DECK + 0.004, -1.72],
+    })
+    .add(kit.black, roundedPlane(5.84, 3.54, 0.2).rotateX(-Math.PI / 2), {
+      at: [0, DECK + 0.004, 2.72],
+    })
+    .add(kit.graphite, roundedPlane(5.76, 3.46, 0.17).rotateX(-Math.PI / 2), {
+      at: [0, DECK + 0.01, 2.72],
+    })
+    .rod(kit.black, 0.13, 11.4, {
+      at: [0, DECK - 0.04, -DEEP / 2 + 0.06],
       turn: [0, 0, Math.PI / 2],
     })
-    // The notch your thumb opens it with, the feet, and the ports.
-    .box(kit.dark, [1.9, 0.1, 0.12], { at: [0, 0.56, 4.46] }, 0.03)
+    // The dip your thumb opens it with.
+    .box(kit.black, [2.1, 0.09, 0.1], { at: [0, DECK - 0.1, 4.79] }, 0.03)
   for (const x of [-5.6, 5.6])
-    for (const z of [-3.6, 3.6])
-      base.rod(kit.rubber, 0.4, 0.16, { at: [x, 0.08, z] })
+    for (const z of [-3.8, 3.8])
+      base.rod(kit.rubber, 0.45, 0.16, { at: [x, 0.08, z] })
+  // Its ports: power, two small ones and headphones.
   for (const [z, length] of [
-    [-2.9, 0.9],
-    [-1.6, 0.5],
-    [-0.8, 0.5],
-    [0.3, 0.3],
+    [-3.7, 0.7],
+    [-2.6, 0.38],
+    [-1.9, 0.38],
+    [-1.1, 0.16],
   ])
-    base.box(kit.black, [0.05, 0.16, length], { at: [-6.79, 0.3, z] }, 0.02)
+    base.box(kit.black, [0.05, 0.15, length], { at: [-6.79, 0.31, z] }, 0.02)
 
   const rows = [
-    Array(14).fill(1),
+    [1.5, ...Array(13).fill(1)],
     [...Array(13).fill(1), 1.5],
     [1.5, ...Array(13).fill(1)],
     [1.8, ...Array(11).fill(1), 1.7],
     [2.3, ...Array(10).fill(1), 2.2],
-    [1, 1, 1, 1.25, 5.2, 1.25, 1, 1, 1, 1],
+    [1, 1, 1, 1.25, 5, 1.25, 1],
   ]
+  const UNIT = 11.7 / 14.5
+  const ROW = 0.815
   rows.forEach((keys, row) => {
-    const total = keys.reduce((sum, width) => sum + width, 0)
-    const unit = 11.5 / total
-    let x = -5.75
-    keys.forEach((width, key) => {
-      const size = width * unit
-      const special = row === 3 && key === keys.length - 1
+    let x = -5.85
+    const z = -1.72 + (row - 2.5) * ROW
+    for (const width of keys) {
       base.box(
-        special ? kit.blue : kit.dark,
-        [size - 0.1, 0.13, row ? 0.68 : 0.4],
-        { at: [x + size / 2, 0.66, -3.5 + row * 0.79 - (row ? 0.12 : 0)] },
-        0.05
+        kit.keycap,
+        [width * UNIT - 0.09, 0.09, ROW - 0.09],
+        { at: [x + (width * UNIT) / 2, DECK + 0.005, z] },
+        0.04
       )
-      x += size
-    })
+      x += width * UNIT
+    }
   })
-  for (const side of [-1, 1])
-    for (let i = 0; i < 22; i++)
-      base.rod(
-        kit.black,
-        0.045,
-        0.02,
-        {
-          at: [side * 6.35, 0.65, -3.6 + i * 0.19],
-        },
-        8
-      )
-
-  const lid = createPart()
-    .add(kit.steel, roundedSlab(13.6, 8.9, 0.26, 0.4), { at: [0, 4.45, -0.13] })
-    .add(kit.black, roundedPlane(13.3, 8.6, 0.32), { at: [0, 4.45, 0.004] })
-    .add(kit.photo(curbcheck.src), roundedPlane(12.8, 8, 0.12), {
-      at: [0, 4.4, 0.012],
-    })
-    .rod(
-      kit.dark,
-      0.06,
-      0.02,
-      { at: [0, 8.57, 0.01], turn: [Math.PI / 2, 0, 0] },
-      16
+  // The arrows, half as tall, with up and down sharing one place.
+  for (const [across, down] of [
+    [0, 1],
+    [1, -1],
+    [1, 1],
+    [2, 1],
+  ])
+    base.box(
+      kit.keycap,
+      [UNIT - 0.09, 0.09, ROW / 2 - 0.06],
+      {
+        at: [
+          5.85 - (2.5 - across) * UNIT,
+          DECK + 0.005,
+          -1.72 + 2.5 * ROW + down * ROW * 0.25,
+        ],
+      },
+      0.04
     )
+  // A speaker either side of the keys.
+  for (const side of [-1, 1])
+    for (let i = 0; i < 30; i++)
+      for (let k = 0; k < 3; k++)
+        base.add(
+          kit.black,
+          new THREE.CircleGeometry(0.04, 6).rotateX(-Math.PI / 2),
+          {
+            at: [
+              side * (6.18 + k * 0.13),
+              DECK + 0.004,
+              -4.15 + i * 0.165 + (k % 2) * 0.08,
+            ],
+          }
+        )
+
+  // The screen runs almost to the edge, with the camera in a notch.
+  const TALL = 9.5
+  const [seen, high] = [13.16, 8.225]
+  const top = TALL - 0.17
+  const lid = createPart()
+    .add(kit.graphite, roundedSlab(WIDE, TALL, 0.17, 0.5, 0.05), {
+      at: [0, TALL / 2, -0.085],
+    })
+    .add(off, roundedPlane(13.46, TALL - 0.14, 0.44), {
+      at: [0, TALL / 2, 0.004],
+    })
+    .add(kit.photo(curbcheck.src), roundedPlane(seen, high, 0.1), {
+      at: [0, top - 0.4 - high / 2, 0.012],
+    })
+    .add(
+      kit.drawn(1316, 40, true, context => {
+        // The bar beside the notch, in the page's own green-black.
+        context.fillStyle = '#0b120f'
+        context.fillRect(0, 0, 1316, 40)
+        context.fillStyle = '#8b9790'
+        for (const [x, width] of [
+          [30, 54],
+          [104, 30],
+          [152, 34],
+          [204, 34],
+          [1130, 22],
+          [1172, 22],
+          [1214, 70],
+        ])
+          context.fillRect(x, 18, width, 5)
+      }),
+      new THREE.PlaneGeometry(seen, 0.4),
+      { at: [0, top - 0.2, 0.011] }
+    )
+    .add(off, roundedPlane(1.75, 0.5, 0.12), {
+      at: [0, top - 0.11, 0.016],
+    })
+    .add(kit.navy, new THREE.CircleGeometry(0.06, 16), {
+      at: [0, top - 0.18, 0.02],
+    })
     .build()
   const hinge = new THREE.Group()
-  hinge.position.set(0, 0.62, -4.3)
+  hinge.position.set(0, DECK + 0.02, -DEEP / 2 + 0.1)
   hinge.add(lid)
 
   const laptop = new THREE.Group()
   laptop.add(base.build(), hinge)
-  laptop.position.set(-1.6, 0, -1.2)
+  laptop.position.set(-1.6, 0, -0.9)
   laptop.rotation.y = -0.12
 
   const phoneBody = createPart()
