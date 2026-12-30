@@ -46,6 +46,7 @@ export const siteGraph = () => ({
       url: `${SITE_URL}/`,
       image: `${SITE_URL}${PERSON.portrait}`,
       jobTitle: PERSON.jobTitle,
+      knowsAbout: PERSON.knowsAbout,
       worksFor: [PERSON.employer, STUDIO].map(({ name, url }) => ({
         '@type': 'Organization',
         name,

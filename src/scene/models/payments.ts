@@ -8,7 +8,7 @@ import {
 } from './kit'
 import { BRIGHT, fill, NIGHT, PALE, PANEL, QUIET, words } from './screens'
 
-/** Cashless gaming: money going from a phone to a slot machine and a table. */
+/** Digital payments: money going from a phone to a slot machine and a table. */
 export const createPayments = (kit: Kit): Model => {
   const root = new THREE.Group()
 

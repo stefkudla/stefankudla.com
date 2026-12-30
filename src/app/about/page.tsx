@@ -11,7 +11,7 @@ import { BIO, STUDIO } from '@/lib/profile'
 export const metadata = pageMetadata({
   title: 'About | Stefan Kudla',
   description:
-    'Stefan Kudla is a full stack developer in Las Vegas who leads a team of engineers at Euronet Worldwide and runs Well Coded Solutions, a software studio.',
+    'Stefan Kudla leads a team of engineers building digital payments apps at Euronet Worldwide and runs Well Coded Solutions, a software studio in Las Vegas.',
   url: 'https://stefankudla.com/about',
 })
 

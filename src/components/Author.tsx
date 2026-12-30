@@ -5,7 +5,7 @@ const Author: React.FC = () => (
     <h2 className="heading">About Stefan Kudla</h2>
     <p className="copy">
       Lead Full Stack Developer at Euronet Worldwide, based in Las Vegas. I
-      build cashless gaming systems by day and write about agentic engineering
+      build digital payments systems by day and write about agentic engineering
       here. When I&apos;m not creating, you can usually find me brushing my
       teeth with coffee or looking for the best view atop a mountain.
     </p>

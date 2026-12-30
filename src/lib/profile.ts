@@ -11,6 +11,7 @@ export const PERSON = {
     name: 'Euronet Worldwide',
     url: 'https://www.euronetworldwide.com/',
   },
+  knowsAbout: ['Digital payments', 'Fintech', 'Mobile app development'],
   locality: 'Las Vegas',
   region: 'NV',
   email: 'stefankudla@gmail.com',
@@ -36,7 +37,7 @@ export const PROFILES = [
 ]
 
 export const BIO = [
-  "I'm a full stack developer and designer in Las Vegas. I lead a team of engineers at Euronet Worldwide, building cashless gaming apps for casino operators, and I run Well Coded Solutions, a software studio for small businesses.",
+  "I'm a full stack developer and designer in Las Vegas. I lead a team of engineers at Euronet Worldwide, building digital payments apps for casino operators, and I run Well Coded Solutions, a software studio for small businesses.",
   'Before software I worked in music production, as both a recording artist and an audio engineer.',
 ]
 
@@ -127,7 +128,7 @@ export const WORK_HISTORY: Job[] = [
     work: 'payments',
     logo: '/images/logos/euronet_worldwide_logo.jpeg',
     story: [
-      "I lead a team of engineers building a white-label mobile app for casino operators. Players use it to move money from their phone onto slot machines and table games. It's built with Expo, and it was my move from web into mobile development.",
+      "I lead a team of engineers in the Real Money Gaming division, building a white-label mobile payments app for casino operators. Players use it to move money from their phone onto slot machines and table games. It's built with Expo, and it was my move from web into mobile development.",
       'I built its CI/CD workflows, which run agentically and handle white labeling, separate environments and automated UI testing. I also added EAS Observe, which shows where the app is slow and when people use it most.',
       'Before that, I built web apps with Vue.js, Nuxt.js and Laravel serving 100+ operators, and a self-service onboarding platform that cut operator go-live timelines from months to weeks.',
     ],

@@ -14,7 +14,7 @@ import EuronetLogo from '../../public/images/logos/euronet_worldwide_logo.jpeg'
 export const metadata = pageMetadata({
   title: 'Stefan Kudla | Software Engineer in Las Vegas',
   description:
-    'Stefan Kudla is a software engineer in Las Vegas and Lead Full Stack Developer at Euronet Worldwide, building cashless gaming technology with MoolahPlay.',
+    'Stefan Kudla is a software engineer in Las Vegas and Lead Full Stack Developer at Euronet Worldwide, building digital payments and fintech apps.',
   url: 'https://stefankudla.com/',
 })
 
@@ -63,10 +63,11 @@ const Home = () => (
         <Still name="card" />
         <div className="sheet">
           <div className="panel-words">
-            <h2 className="title">Today it&apos;s cashless gaming</h2>
+            <h2 className="title">Today it&apos;s digital payments</h2>
             <p className="lead">
-              I&apos;m a Lead Full Stack Developer at Euronet Worldwide,
-              building cashless gaming technology with{' '}
+              I&apos;m a Lead Full Stack Developer in Euronet Worldwide&apos;s
+              Real Money Gaming division, building digital payments technology
+              with{' '}
               <a
                 href="https://www.markertrax.com/moolah-play"
                 className="text-link"
@@ -83,10 +84,10 @@ const Home = () => (
               platform.
             </p>
             <p className="copy mt-5">
-              I lead development of a white-label mobile app that moves money
-              from a player&apos;s phone onto slot machines and table games.
-              It&apos;s built with Expo, with agentic CI/CD workflows for white
-              labeling, separate environments and automated UI testing.
+              I lead development of a white-label mobile payments app that moves
+              money from a player&apos;s phone onto slot machines and table
+              games. It&apos;s built with Expo, with agentic CI/CD workflows for
+              white labeling, separate environments and automated UI testing.
             </p>
             <p className="mt-6 flex flex-col items-start gap-3">
               <a href={EXPO_VIDEO.url} className="text-link">
