@@ -632,8 +632,8 @@ a.cell:focus-visible {
   /* The mark stands whole between the header and the name. */
   .stage:not(.career .stage) .panel:first-child {
     --room: max(7rem, 100svh - var(--header) - var(--tabs) - 22.5rem);
-    --cy: calc(var(--header) + var(--room) * 0.52);
-    --ph: min(106vw, 62svh, var(--room) * 1.36);
+    --cy: calc(var(--header) + var(--room) * 0.49);
+    --ph: min(106vw, 62svh, var(--room) * 1.17);
     padding-top: calc(var(--header) + 4rem); /* never under the header */
   }
   .panel,

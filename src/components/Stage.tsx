@@ -185,14 +185,19 @@ const run = (
   }
   wake.current = resume
 
-  /** An act is reached when its panel fills the screen. */
+  /**
+   * An act is reached when its panel fills the screen, and starts when the one
+   * before it did. On a phone that one is shorter than the screen can be, and
+   * the first act has to be at rest before anyone scrolls.
+   */
   const onScroll = () => {
     // Not the window's height, which changes as a phone's toolbar goes away.
     const height = canvas.clientHeight
     let act = 0
     for (let i = 1; i < panels.length; i++) {
       const { top } = panels[i].getBoundingClientRect()
-      act += Math.min(1, Math.max(0, 1 - top / height))
+      const far = Math.min(height, panels[i - 1].offsetHeight)
+      act += Math.min(1, Math.max(0, 1 - top / far))
     }
     aim.act = act
     resume()
