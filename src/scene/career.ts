@@ -235,9 +235,13 @@ export const createCareer = (
     }),
   ]
   const look = new THREE.Vector3()
+  // A phone draws the shadows every other frame. They're half the work.
+  renderer.shadowMap.autoUpdate = !small
+  let frames = 0
 
   return {
     draw({ act, time, pointer }) {
+      renderer.shadowMap.needsUpdate = frames++ % 2 === 0
       if (actors.length < jobs.length) buildNext()
 
       const from = Math.min(views.length - 2, Math.floor(act))

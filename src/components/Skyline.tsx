@@ -49,6 +49,8 @@ const Skyline: React.FC = () => {
   const frame = useRef(0)
   const yaw = useRef({ now: 0, aim: 0 })
   const wake = useRef(() => {})
+  const shown = useRef(false)
+  const waiting = useRef<(() => void) | null>(null)
   const [ready, setReady] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const display = useRef<HTMLDivElement>(null)
@@ -87,10 +89,10 @@ const Skyline: React.FC = () => {
       // The page fades away early on, and comes back last.
       element.style.setProperty('--near', String(Math.min(1, now * 4)))
       const wide = box.width >= 900
-      const picture = wide ? Math.min(560, Math.max(380, box.width * 0.3)) : 230
+      const picture = wide ? Math.min(560, Math.max(380, box.width * 0.3)) : 310
       const toward = (from: number, to: number) => from + (to - from) * step
       city.current.resize(width, height, Math.min(devicePixelRatio, 2), {
-        x: toward(box.left + box.width * (wide ? 0.74 : 0.6), width / 2),
+        x: toward(box.left + box.width * (wide ? 0.74 : 0.53), width / 2),
         // Its foot runs off the bottom of the title's space.
         y: toward(box.bottom - picture * (wide ? 0.42 : 0.36), height / 2),
         height: toward(picture, height),
@@ -116,7 +118,14 @@ const Skyline: React.FC = () => {
     const start = async () => {
       const { createSkyline } = await import('@/scene/skyline')
       if (gone || calm.matches) return
-      city.current = createSkyline(element, () => wake.current())
+      // The homepage has a scene already, and a phone shouldn't hold two.
+      if (!shown.current && innerWidth < 900) {
+        waiting.current = start
+        return
+      }
+      city.current = createSkyline(element, innerWidth < 900, () =>
+        wake.current()
+      )
       if (!city.current) return
       resizes.observe(element)
       if (process.env.NODE_ENV === 'development')
@@ -141,6 +150,11 @@ const Skyline: React.FC = () => {
   }, [])
 
   const arrived = useRef(false)
+  useEffect(() => {
+    shown.current = layout !== null
+    if (shown.current) waiting.current?.()
+    if (shown.current) waiting.current = null
+  }, [layout])
   useEffect(() => {
     if (!ready || !city.current) return
     if (root.current) fillTitle(root.current)

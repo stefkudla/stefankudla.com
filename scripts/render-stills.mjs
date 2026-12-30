@@ -15,7 +15,6 @@ import sharp from 'sharp'
 
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright-core')
 const base = process.argv[2] ?? 'http://localhost:3000'
-const width = 2080
 const height = 800
 
 const browser = await chromium.launch({
@@ -42,8 +41,15 @@ if (process.env.SOFTWARE) {
   })
 }
 
-/** Photographs a page's scene once for each panel. */
-const photograph = async (path, name) => {
+/**
+ * Photographs a page's scene once for each panel. A phone shows only the
+ * middle, and stands somewhere else for some of them, so it has its own.
+ */
+const photograph = async (path, name, phone) => {
+  const width = phone ? 1040 : 2080
+  await page.setViewportSize(
+    phone ? { width: 390, height: 844 } : { width: 1280, height: 720 }
+  )
   await page.goto(base + path)
   await page.waitForFunction(() => window.stageScene, null, { timeout: 20_000 })
   // The scene builds a model a frame, so give it time to build them all.
@@ -68,10 +74,12 @@ const photograph = async (path, name) => {
       .resize(width, height)
       .flatten({ background: '#05070f' })
       .webp({ quality: 74, effort: 6 })
-      .toFile(`public/images/stage/${name(act)}.webp`)
+      .toFile(`public/images/stage/${phone ? 'phone/' : ''}${name(act)}.webp`)
     console.log(name(act), `${Math.round(size / 1024)} KB`)
   }
 }
-await photograph('/', act => ['mark', 'waveform', 'card'][act])
-await photograph('/about', act => `career-${act}`)
+for (const phone of [false, true]) {
+  await photograph('/', act => ['mark', 'waveform', 'card'][act], phone)
+  await photograph('/about', act => `career-${act}`, phone)
+}
 await browser.close()

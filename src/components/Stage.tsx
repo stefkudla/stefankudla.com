@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import type { Work } from '@/lib/profile'
-import type { Frame, Scene } from '@/scene/renderer'
+import type { Frame, Placement, Scene } from '@/scene/renderer'
 
+const SMALL = 900 // narrower than this, it's laid out for a phone
 const PIXELS = 3_600_000 // the most the canvas draws, whatever the screen
 
 /**
@@ -37,7 +38,7 @@ const Stage: React.FC<{ children: React.ReactNode; jobs?: Work[] }> = ({
     let unmounted = false
 
     const start = async () => {
-      const small = innerWidth < 900
+      const small = innerWidth < SMALL
       const create = jobs
         ? await import('@/scene/career').then(
             ({ createCareer }) =>
@@ -96,6 +97,7 @@ const Stage: React.FC<{ children: React.ReactNode; jobs?: Work[] }> = ({
     <div ref={root} className="stage" data-live={live || undefined}>
       <div className="stage-view">
         <canvas ref={canvas} aria-hidden="true" />
+        <i className="stage-place" data-place />
         {live && (
           <button
             type="button"
@@ -121,7 +123,16 @@ const run = (
   onLost: () => void
 ) => {
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')]
+  // The picture starts where the first still is, and then moves to its place.
   const still = root.querySelector<HTMLElement>('[data-still]')
+  const place = root.querySelector<HTMLElement>('[data-place]')
+  let first: Placement | undefined
+  let rest: Placement | undefined
+  // A phone has no pixels to lose, but it's warm in the hand: what moves by
+  // itself there gets every other frame, and all of them while you scroll.
+  const touch = matchMedia('(pointer: coarse)').matches
+  const least = touch ? 1.5 : 1
+  let skipped = false
   const state: Frame = {
     act: 0,
     time: 0,
@@ -144,20 +155,24 @@ const run = (
     state.pointer.x += (aim.x - state.pointer.x) * follow * 0.6
     state.pointer.y += (aim.y - state.pointer.y) * follow * 0.6
     state.pointer.weight += (aim.weight - state.pointer.weight) * follow
-    scene.draw(state)
-
-    // A chip that can't hold about 40 frames a second gets fewer pixels.
-    slow = step > 0.026 ? slow + 1 : Math.max(0, slow - 1)
-    if (slow > 40 && ratio > 1) {
-      ratio = 1
-      slow = 0
-      fit()
-    }
-
     const settling =
       Math.abs(aim.act - state.act) > 0.0005 ||
       Math.abs(aim.x - state.pointer.x) > 0.002 ||
       Math.abs(aim.weight - state.pointer.weight) > 0.005
+    skipped = touch && !settling && !skipped && playing.current
+    if (!skipped) {
+      frameIt()
+      scene.draw(state)
+    }
+
+    // A chip that can't hold about 40 frames a second gets fewer pixels.
+    slow = step > 0.026 ? slow + 1 : Math.max(0, slow - 1)
+    if (slow > 40 && ratio > least) {
+      ratio = least
+      slow = 0
+      fit()
+    }
+
     if (playing.current || settling) request()
   }
   const request = () => {
@@ -172,27 +187,43 @@ const run = (
 
   /** An act is reached when its panel fills the screen. */
   const onScroll = () => {
-    const middle = innerHeight / 2
+    // Not the window's height, which changes as a phone's toolbar goes away.
+    const height = canvas.clientHeight
     let act = 0
     for (let i = 1; i < panels.length; i++) {
       const { top } = panels[i].getBoundingClientRect()
-      act += Math.min(1, Math.max(0, 1 - top / (middle * 2)))
+      act += Math.min(1, Math.max(0, 1 - top / height))
     }
     aim.act = act
     resume()
   }
 
-  function fit() {
-    if (!still) return
-    const box = canvas.getBoundingClientRect()
-    const panel = panels[0].getBoundingClientRect()
-    const picture = still.getBoundingClientRect()
-    if (!box.width || !box.height) return
-    scene.resize(box.width, box.height, ratio, {
-      x: picture.left - panel.left + picture.width / 2,
-      y: picture.top - panel.top + picture.height / 2,
-      height: picture.height,
+  /** Puts the picture where it belongs in this act. */
+  const frameIt = () => {
+    if (!first || !rest) return
+    const t = Math.min(1, state.act)
+    const step = t * t * (3 - 2 * t)
+    const between = (key: keyof Placement) =>
+      first![key] + (rest![key] - first![key]) * step
+    scene.resize(canvas.clientWidth, canvas.clientHeight, ratio, {
+      x: between('x'),
+      y: between('y'),
+      height: between('height'),
     })
+  }
+  function fit() {
+    if (!still || !place || !canvas.clientHeight) return
+    const within = (element: HTMLElement, box: DOMRect): Placement => {
+      const picture = element.getBoundingClientRect()
+      return {
+        x: picture.left - box.left + picture.width / 2,
+        y: picture.top - box.top + picture.height / 2,
+        height: picture.height,
+      }
+    }
+    first = within(still, panels[0].getBoundingClientRect())
+    rest = within(place, canvas.getBoundingClientRect())
+    frameIt()
     scene.draw(state)
   }
   const measure = () => {
@@ -245,6 +276,14 @@ const run = (
     root.removeEventListener('pointerleave', onLeave)
     canvas.removeEventListener('webglcontextlost', onLost)
     scene.destroy()
+    // A phone keeps few of these, so it goes back now and not at some point.
+    setTimeout(() => {
+      if (!canvas.isConnected)
+        canvas
+          .getContext('webgl2')
+          ?.getExtension('WEBGL_lose_context')
+          ?.loseContext()
+    })
   }
 }
 

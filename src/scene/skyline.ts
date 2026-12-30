@@ -128,6 +128,7 @@ type Actor = {
 
 export const createSkyline = (
   canvas: HTMLCanvasElement,
+  small: boolean,
   onChange: () => void
 ) => {
   const renderer = createRenderer(canvas)
@@ -192,7 +193,7 @@ export const createSkyline = (
   const sun = new THREE.DirectionalLight(0xdfe8ff, 2.2)
   sun.position.set(-9, 20, 10)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.setScalar(small ? 1024 : 2048)
   Object.assign(sun.shadow.camera, {
     left: -16,
     right: 16,

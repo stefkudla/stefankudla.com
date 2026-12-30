@@ -172,7 +172,13 @@ export const createPlayer = (
   playing: (number | null)[],
   tempo: { now: number; swing: number }
 ) => {
+  // An iPhone's silent switch mutes web pages, unless they say they play music.
+  const { audioSession } = navigator as Navigator & {
+    audioSession?: { type: string }
+  }
+  if (audioSession) audioSession.type = 'playback'
   const context = new AudioContext()
+  void context.resume()
   const out = context.createDynamicsCompressor()
   const volume = context.createGain()
   volume.gain.value = 0.55
@@ -359,6 +365,7 @@ export const createPlayer = (
     stop() {
       clearInterval(timer)
       volume.gain.setTargetAtTime(0, context.currentTime, 0.02)
+      if (audioSession) audioSession.type = 'auto'
       setTimeout(() => context.close(), 150)
     },
   }
