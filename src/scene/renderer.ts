@@ -54,8 +54,12 @@ export const fitTo =
     camera: THREE.PerspectiveCamera
   ): Scene['resize'] =>
   (width, height, ratio, place) => {
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(width, height, false)
+    // Setting the size clears the canvas, so only when it's a new one.
+    const { width: w, height: h } = renderer.domElement
+    if (w !== Math.floor(width * ratio) || h !== Math.floor(height * ratio)) {
+      renderer.setPixelRatio(ratio)
+      renderer.setSize(width, height, false)
+    }
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
     camera.fov = THREE.MathUtils.radToDeg(
       2 * Math.atan((half * height) / place.height)

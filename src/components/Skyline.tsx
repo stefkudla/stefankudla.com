@@ -1,10 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import type { City, Layout } from '@/scene/skyline'
 
 const SECONDS = 3
+const DeskComputer = dynamic(() => import('./desk/DeskComputer'))
+
+const APPROACH = 1.3 // seconds to go up to the desk's screen
 const TURN = 0.16 // how far a model turns toward the pointer, in radians
 
 const layoutFor = (pathname: string): Layout | null => {
@@ -46,6 +50,25 @@ const Skyline: React.FC = () => {
   const yaw = useRef({ now: 0, aim: 0 })
   const wake = useRef(() => {})
   const [ready, setReady] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const display = useRef<HTMLDivElement>(null)
+  /** How near the desk's screen we are, and where the scene was before. */
+  const near = useRef({
+    now: 0,
+    aim: 0,
+    home: { left: 0, bottom: 0, width: 0 },
+  })
+  const fit = useRef(() => {})
+  const [desk, setDesk] = useState<'away' | 'moving' | 'there'>('away')
+
+  /** Back on the page, at once. */
+  const stay = useCallback(() => {
+    near.current.now = near.current.aim = 0
+    setDesk('away')
+    dialog.current?.close()
+    document.documentElement.style.overflow = ''
+    if (root.current) fillTitle(root.current)
+  }, [])
 
   useEffect(() => {
     const element = canvas.current
@@ -53,21 +76,36 @@ const Skyline: React.FC = () => {
     if (!element || calm.matches) return
     let gone = false
 
-    const fit = () => {
+    const place = () => {
       const { width, height } = element.getBoundingClientRect()
       if (!width || !height || !city.current) return
-      const wide = width >= 900
-      const picture = wide ? Math.min(560, Math.max(380, width * 0.3)) : 230
+      const { now, home } = near.current
+      const step = now * now * (3 - 2 * now)
+      // Going up to the desk, the canvas fills the window. The picture starts
+      // where it was on the page, so nothing jumps.
+      const box = now > 0 ? home : { left: 0, bottom: height, width }
+      // The page fades away early on, and comes back last.
+      element.style.setProperty('--near', String(Math.min(1, now * 4)))
+      const wide = box.width >= 900
+      const picture = wide ? Math.min(560, Math.max(380, box.width * 0.3)) : 230
+      const toward = (from: number, to: number) => from + (to - from) * step
       city.current.resize(width, height, Math.min(devicePixelRatio, 2), {
-        x: width * (wide ? 0.74 : 0.6),
+        x: toward(box.left + box.width * (wide ? 0.74 : 0.6), width / 2),
         // Its foot runs off the bottom of the title's space.
-        y: height - picture * (wide ? 0.42 : 0.36),
-        height: picture,
+        y: toward(box.bottom - picture * (wide ? 0.42 : 0.36), height / 2),
+        height: toward(picture, height),
       })
-      city.current.draw(move.current, yaw.current.now)
+      if (now > 0 && display.current) {
+        // On a phone the desk's screen covers the whole window.
+        const { width: w, height: h } = display.current.getBoundingClientRect()
+        city.current.approach(step, Math.max(h, (w * 9) / 16) / height)
+      } else city.current.approach(0, 1)
+      city.current.draw(move.current, yaw.current.now * (1 - step))
     }
-    const onResize = () => root.current && fillTitle(root.current)
-    const resizes = new ResizeObserver(fit)
+    fit.current = place
+    const onResize = () =>
+      root.current && !near.current.now && fillTitle(root.current)
+    const resizes = new ResizeObserver(place)
     const stop = () => {
       cancelAnimationFrame(frame.current)
       resizes.disconnect()
@@ -122,8 +160,23 @@ const Skyline: React.FC = () => {
       move.current = Math.min(1, move.current + step / SECONDS)
       const turn = yaw.current
       turn.now += (turn.aim - turn.now) * (1 - Math.exp(-step * 5))
-      city.current?.draw(move.current, turn.now)
-      if (move.current < 1 || Math.abs(turn.aim - turn.now) > 0.001) request()
+      const zoom = near.current
+      if (zoom.now !== zoom.aim) {
+        const go = step / APPROACH
+        zoom.now =
+          zoom.aim > zoom.now
+            ? Math.min(1, zoom.now + go)
+            : Math.max(0, zoom.now - go * 1.4)
+        if (zoom.now === 1) setDesk('there')
+        if (zoom.now === 0) stay()
+        fit.current()
+      } else city.current?.draw(move.current, turn.now * (1 - zoom.now))
+      if (
+        move.current < 1 ||
+        zoom.now !== zoom.aim ||
+        (!zoom.now && Math.abs(turn.aim - turn.now) > 0.001)
+      )
+        request()
     }
     const request = () => {
       frame.current ||= requestAnimationFrame(tick)
@@ -146,17 +199,67 @@ const Skyline: React.FC = () => {
       cancelAnimationFrame(frame.current)
       frame.current = 0
     }
-  }, [pathname, layout, ready])
+  }, [pathname, layout, ready, stay])
+
+  // The desk on the About page. Without the scene its screen just opens.
+  useEffect(() => {
+    const open = () => {
+      if (!dialog.current || dialog.current.open) return
+      const live = city.current && root.current?.dataset.live
+      if (live && canvas.current)
+        near.current.home = canvas.current.getBoundingClientRect()
+      dialog.current.showModal()
+      document.documentElement.style.overflow = 'hidden'
+      setDesk(live ? 'moving' : 'there')
+      if (!live) return
+      near.current.now = 0.0001
+      near.current.aim = 1
+      wake.current()
+    }
+    addEventListener('desk:open', open)
+    return () => removeEventListener('desk:open', open)
+  }, [])
+  const leave = () => {
+    if (city.current && near.current.now) {
+      setDesk('moving')
+      near.current.aim = 0
+      wake.current()
+    } else stay()
+  }
+  // Leaving the page, by the back button, leaves the desk.
+  useEffect(stay, [stay, pathname])
 
   return (
-    <div
-      ref={root}
-      className="skyline"
-      data-live={(ready && layout !== null) || undefined}
-      aria-hidden="true"
-    >
-      <canvas ref={canvas} />
-    </div>
+    <>
+      <div
+        ref={root}
+        className="skyline"
+        data-near={(desk !== 'away' && ready) || undefined}
+        data-live={(ready && layout !== null) || undefined}
+        aria-hidden="true"
+      >
+        <canvas ref={canvas} />
+      </div>
+      {layout === 'about' && (
+        <dialog
+          ref={dialog}
+          className="desk"
+          aria-label="My screen"
+          data-there={desk === 'there' || undefined}
+          // Some browsers close it on a second Escape, whatever we say.
+          onClose={stay}
+          onCancel={event => {
+            event.preventDefault()
+            leave()
+          }}
+          onClick={event => event.target === dialog.current && leave()}
+        >
+          <div ref={display} className="desk-screen">
+            {desk !== 'away' && <DeskComputer onClose={leave} />}
+          </div>
+        </dialog>
+      )}
+    </>
   )
 }
 

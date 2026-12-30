@@ -15,6 +15,8 @@ export type Model = {
   root: THREE.Group
   /** Half the width and depth of the ground its blocks come from. */
   plot: [number, number]
+  /** A screen you can go up to: its middle, facing +z, and its size. */
+  screen?: { at: Vec; size: [number, number] }
   /** Moves between its versions, 0 to 1. */
   pose?: (detail: number) => void
   /** What moves by itself, in seconds. */

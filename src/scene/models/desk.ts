@@ -8,7 +8,12 @@ import {
   type Vec,
 } from './kit'
 
-const TOP = 3.7 // how high the desk is
+const TOP = 8.3 // how high the desk is, for one 21 wide
+
+const SCREEN: [number, number] = [9.12, 5.13] // 16 by 9
+const SCREEN_UP = 4.35 // its middle, above the desk
+const MONITOR_X = 0.6
+const MONITOR_Z = -2
 
 /** What's on the screen: the way this site stores a job. */
 const CODE: [number, [string, string][]][] = [
@@ -92,30 +97,35 @@ export const createDesk = (kit: Kit): Model => {
   const root = new THREE.Group()
 
   const table = createPart()
-    .box(kit.slate, [20, 0.45, 8.6], { at: [0, TOP - 0.45, 0] }, 0.12)
-    .box(kit.lit, [19.4, 0.06, 0.05], { at: [0, TOP - 0.32, 4.3] }, 0.02)
-    .box(kit.black, [10.6, 0.05, 4], { at: [-0.4, TOP, 1.9] }, 0.02)
-  for (const side of [-1, 1]) {
-    table.box(kit.steel, [0.5, TOP - 0.5, 0.9], { at: [side * 8.6, 0, 0] }, 0.1)
-    table.box(kit.steel, [0.6, 0.25, 7.4], { at: [side * 8.6, 0, 0] }, 0.1)
-  }
-  table.box(kit.steel, [17, 0.4, 0.3], { at: [0, TOP - 1.3, 0] }, 0.08)
-  // Drawers, on the right.
-  table.box(kit.slate, [3.4, 2.7, 6.6], { at: [6, TOP - 3.15, 0] }, 0.1)
-  for (let i = 0; i < 3; i++) {
-    table.box(
-      kit.black,
-      [3.1, 0.74, 0.1],
-      { at: [6, TOP - 3 + i * 0.84, 3.3] },
-      0.04
-    )
-    table.box(
-      kit.chrome,
-      [1, 0.08, 0.14],
-      { at: [6, TOP - 2.62 + i * 0.84, 3.4] },
-      0.03
-    )
-  }
+    .box(kit.slate, [21, 0.42, 9.2], { at: [0, TOP - 0.42, 0] }, 0.1)
+    .box(kit.lit, [20.4, 0.05, 0.05], { at: [0, TOP - 0.3, 4.6] }, 0.02)
+    .box(kit.black, [8.6, 0.04, 3.4], { at: [3.2, TOP, 2.4] }, 0.015)
+    .box(kit.steel, [15.6, 0.5, 0.3], { at: [0, TOP - 1.1, -1.2] }, 0.08)
+  // Legs that go up and down, in two sections.
+  for (const side of [-1, 1])
+    table
+      .box(kit.steel, [0.8, 0.32, 7.6], { at: [side * 8.2, 0, 0] }, 0.12)
+      .box(kit.steel, [0.78, 4.4, 1.2], { at: [side * 8.2, 0.3, 0] }, 0.1)
+      .box(kit.chrome, [0.6, TOP - 5, 1], { at: [side * 8.2, 4.6, 0] }, 0.08)
+      .box(kit.steel, [0.9, 0.24, 6.6], { at: [side * 8.2, TOP - 0.66, 0] })
+  // A set of drawers on wheels, under the right side.
+  table.box(kit.slate, [3.9, 5.2, 5.6], { at: [5.2, 0.5, 0.4] }, 0.14)
+  for (const x of [3.7, 6.7])
+    for (const z of [-1.9, 2.7])
+      table.rod(kit.black, 0.25, 0.24, {
+        at: [x, 0.25, z],
+        turn: [0, 0, Math.PI / 2],
+      })
+  for (const [y, tall] of [
+    [0.75, 2.2],
+    [3.1, 1.1],
+    [4.35, 1.1],
+  ])
+    table
+      .box(kit.dark, [3.6, tall, 0.12], { at: [5.2, y, 3.18] }, 0.05)
+      .box(kit.chrome, [1.3, 0.09, 0.16], {
+        at: [5.2, y + tall - 0.35, 3.27],
+      })
 
   const code = kit.drawn(1280, 730, true, context => {
     context.fillStyle = '#0a0e1b'
@@ -157,14 +167,33 @@ export const createDesk = (kit: Kit): Model => {
       }
     })
   })
+  // The display: a thin slab of metal with an even black edge, held by one
+  // folded sheet that runs down the back and out under it.
   const monitor = createPart()
-    .add(kit.dark, roundedSlab(10.4, 6.1, 0.4, 0.22), { at: [0, 5, 0] })
-    .add(kit.black, roundedPlane(10.2, 5.9, 0.16), { at: [0, 5, 0.204] })
-    .add(code, new THREE.PlaneGeometry(9.9, 5.64), { at: [0, 5, 0.212] })
-    .box(kit.steel, [0.9, 3.4, 0.35], { at: [0, 0.2, -0.5] }, 0.1)
-    .box(kit.steel, [3.6, 0.16, 2.3], { at: [0, 0, -0.35] }, 0.07)
+    .add(kit.steel, roundedSlab(9.6, 5.62, 0.34, 0.2, 0.05), {
+      at: [0, SCREEN_UP, 0],
+    })
+    .add(kit.black, roundedPlane(9.5, 5.52, 0.16), {
+      at: [0, SCREEN_UP, 0.174],
+    })
+    .add(code, new THREE.PlaneGeometry(...SCREEN), {
+      at: [0, SCREEN_UP, 0.182],
+    })
+    .rod(kit.dark, 0.05, 0.02, {
+      at: [0, SCREEN_UP + 2.66, 0.18],
+      turn: [Math.PI / 2, 0, 0],
+    })
+    .box(kit.steel, [3.1, 3.7, 0.16], {
+      at: [0, 0.05, -1.05],
+      turn: [0.18, 0, 0],
+    })
+    .box(kit.steel, [3.1, 0.14, 2.9], { at: [0, 0, -0.1] }, 0.05)
+    .rod(kit.steel, 0.3, 2.5, {
+      at: [0, 3.5, -0.55],
+      turn: [0, 0, Math.PI / 2],
+    })
     .build()
-  monitor.position.set(-0.6, TOP, -2.1)
+  monitor.position.set(MONITOR_X, TOP, MONITOR_Z)
 
   /** A studio speaker, with its cones in blue. */
   const speaker = (x: number, turn: number) => {
@@ -212,46 +241,57 @@ export const createDesk = (kit: Kit): Model => {
           12
         )
     const group = part.build()
-    group.position.set(x, TOP, -1.9)
+    group.position.set(x, TOP, -2.2)
+    group.scale.setScalar(0.94)
     group.rotation.y = turn
     return group
   }
-  const speakers = [speaker(-7.9, 0.22), speaker(6.7, -0.22)]
+  const speakers = [speaker(-6.8, 0.24), speaker(7.6, -0.24)]
 
   const small = createPart()
-    .box(kit.steel, [6.6, 0.22, 2.3], { at: [-1, 0.05, 2] }, 0.09)
-    // The mouse, and a mug of coffee.
-    .add(kit.white, new THREE.SphereGeometry(0.55, 28, 18), {
-      at: [3.6, 0.16, 2.2],
-      scale: [0.85, 0.62, 1.35],
+    .box(kit.steel, [5.1, 0.17, 1.9], { at: [2.1, 0.04, 2.5] }, 0.07)
+    .add(kit.white, new THREE.SphereGeometry(0.42, 28, 18), {
+      at: [6, 0.13, 2.6],
+      scale: [0.85, 0.6, 1.4],
     })
-    .box(kit.dark, [0.09, 0.1, 0.3], { at: [3.6, 0.44, 1.85] }, 0.03)
+    // Coffee.
     .spun(
       kit.white,
       [
         [0, 0.02],
-        [0.58, 0.02],
-        [0.66, 0.1],
-        [0.68, 1.45],
-        [0.62, 1.5],
-        [0.56, 1.42],
-        [0.55, 0.2],
-        [0, 0.18],
+        [0.42, 0.02],
+        [0.48, 0.08],
+        [0.5, 1.08],
+        [0.45, 1.12],
+        [0.41, 1.05],
+        [0.4, 0.15],
+        [0, 0.13],
       ],
-      { at: [-7.2, 0, 2.3] }
+      { at: [8.9, 0, 2.2] }
     )
-    .rod(kit.black, 0.57, 0.04, { at: [-7.2, 1.2, 2.3] }, 36)
-    .ring(kit.white, 0.4, 0.09, { at: [-7.88, 0.78, 2.3] }, Math.PI * 2)
-  for (let r = 0; r < 4; r++) {
-    const count = r === 3 ? 8 : 14
-    let x = -4.12
+    .rod(kit.black, 0.42, 0.03, { at: [8.9, 0.9, 2.2] }, 36)
+    .ring(kit.white, 0.3, 0.07, { at: [8.38, 0.58, 2.2] })
+    // The computer, beside the display.
+    .box(kit.steel, [2.3, 1.05, 2.3], { at: [-4.5, 0.06, -2.5] }, 0.3)
+    .box(kit.black, [0.34, 0.09, 0.03], { at: [-5, 0.36, -1.35] }, 0.01)
+    .box(kit.black, [0.34, 0.09, 0.03], { at: [-4.45, 0.36, -1.35] }, 0.01)
+    .rod(
+      kit.lit,
+      0.04,
+      0.03,
+      { at: [-3.75, 0.4, -1.35], turn: [Math.PI / 2, 0, 0] },
+      12
+    )
+  for (let r = 0; r < 5; r++) {
+    const count = r === 4 ? 8 : 14
+    let x = -0.3
     for (let k = 0; k < count; k++) {
-      const wide = r === 3 ? (k === 3 ? 2.4 : 0.545) : 0.445
+      const wide = r === 4 ? (k === 3 ? 1.9 : 0.414) : 0.343
       small.box(
-        r === 1 && k === 13 ? kit.blue : kit.dark,
-        [wide - 0.06, 0.2, 0.44],
-        { at: [x + wide / 2, 0.24, 1.23 + r * 0.51] },
-        0.06
+        r === 2 && k === 13 ? kit.blue : kit.dark,
+        [wide - 0.045, 0.14, 0.29],
+        { at: [x + wide / 2, 0.19, 1.83 + r * 0.335] },
+        0.04
       )
       x += wide
     }
@@ -259,9 +299,56 @@ export const createDesk = (kit: Kit): Model => {
   const smallGroup = small.build()
   smallGroup.position.y = TOP
 
+  // A MIDI keyboard: three octaves, pads, knobs and faders.
+  const KEYS = 22
+  const KEY = 0.31
+  const wide = KEYS * KEY + 0.5
+  const midiPart = createPart()
+    .box(kit.dark, [wide, 0.5, 3.1], {}, 0.12)
+    .box(kit.black, [wide - 0.3, 0.05, 1.7], { at: [0, 0.48, 0.6] }, 0.02)
+    .box(kit.lit, [wide - 0.4, 0.04, 0.04], { at: [0, 0.5, -0.3] }, 0.01)
+  for (let i = 0; i < KEYS; i++) {
+    const x = (i - (KEYS - 1) / 2) * KEY
+    midiPart.box(
+      kit.white,
+      [KEY - 0.025, 0.2, 1.6],
+      { at: [x, 0.46, 0.66] },
+      0.03
+    )
+    // Black keys come in twos and threes.
+    if (i < KEYS - 1 && ![2, 6].includes(i % 7))
+      midiPart.box(
+        kit.black,
+        [KEY * 0.56, 0.2, 1],
+        { at: [x + KEY / 2, 0.6, 0.38] },
+        0.04
+      )
+  }
+  for (let i = 0; i < 8; i++) {
+    midiPart.box(
+      i === 2 || i === 5 ? kit.lit : kit.slate,
+      [0.36, 0.1, 0.36],
+      {
+        at: [-2.9 + (i % 4) * 0.44, 0.48, -1.18 + Math.floor(i / 4) * 0.44],
+      },
+      0.04
+    )
+    midiPart
+      .rod(kit.steel, 0.14, 0.22, { at: [-0.7 + i * 0.42, 0.58, -1.1] }, 20)
+      .box(kit.black, [0.05, 0.03, 0.5], {
+        at: [-0.7 + i * 0.42, 0.49, -0.62],
+      })
+      .box(kit.white, [0.2, 0.1, 0.12], {
+        at: [-0.7 + i * 0.42, 0.5, -0.76 + ((i * 5) % 4) * 0.1],
+      })
+  }
+  const midi = midiPart.build()
+  midi.position.set(-5.5, TOP, 2.4)
+  midi.rotation.y = 0.1
+
   // The microphone hangs from an arm clamped to the back of the desk.
-  const upright = 4.7
-  const reach = 4.6
+  const upright = 4.4
+  const reach = 3.4
   const armBase = createPart()
     .box(kit.black, [0.9, 1.1, 1], { at: [0, -0.7, 0] }, 0.1)
     .rod(kit.chrome, 0.22, 0.9, { at: [0, 0.7, 0] })
@@ -350,7 +437,7 @@ export const createDesk = (kit: Kit): Model => {
   const micGroup = mic.build()
   micGroup.rotation.z = Math.PI
   const boom = new THREE.Group()
-  boom.position.set(9.2, TOP, 1)
+  boom.position.set(9.8, TOP, -0.6)
   boom.add(armBase.build(), lower)
   lower.position.y = 1
   lower.add(upper)
@@ -358,13 +445,18 @@ export const createDesk = (kit: Kit): Model => {
   upper.add(micGroup)
   micGroup.position.y = reach
 
-  root.add(table.build(), monitor, ...speakers, smallGroup, boom)
+  root.add(table.build(), monitor, ...speakers, smallGroup, midi, boom)
   lower.rotation.z = 0.12
   upper.rotation.z = 1.65
   // However the arm bends, the microphone hangs straight down.
+  micGroup.scale.setScalar(0.72)
   micGroup.rotation.z = Math.PI - lower.rotation.z - upper.rotation.z
   return {
     root,
-    plot: [10.5, 5],
+    plot: [11, 5.5],
+    screen: {
+      at: [MONITOR_X, TOP + SCREEN_UP, MONITOR_Z + 0.182],
+      size: SCREEN,
+    },
   }
 }

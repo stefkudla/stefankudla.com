@@ -59,7 +59,7 @@ const PAGES: Record<Layout, Page> = {
   posts: { ground: city(3), model: createTypewriter, scale: 0.84 },
   // A single post is the same typewriter, further down the page.
   post: { ground: city(3), model: createTypewriter, scale: 0.84, detail: 1 },
-  about: { ground: city(6), model: createDesk, scale: 0.86 },
+  about: { ground: city(6), model: createDesk, scale: 0.76 },
   // Rings going out from the mailbox.
   contact: {
     ground: ({ x, z }) => {
@@ -218,8 +218,11 @@ export const createSkyline = (
 
   const look = new THREE.Vector3(0, 4.4, -0.5)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 140)
-  camera.position.set(-15, 15, 36).setLength(41).add(look)
+  const stood = new THREE.Vector3(-15, 15, 36).setLength(41).add(look)
+  camera.position.copy(stood)
   camera.lookAt(look)
+  const screen = new THREE.Vector3()
+  const facing = new THREE.Vector3()
 
   // Models are built the first time their page is visited, then kept.
   const actors = new Map<(kit: Kit) => Model, Actor>()
@@ -305,6 +308,24 @@ export const createSkyline = (
           next.model.plot[1] * next.scale,
           0
         )
+    },
+    /**
+     * Goes `near` to the model's screen, 0 to 1. At 1 the camera is square to
+     * it, and the screen is `share` of the picture's height.
+     */
+    approach(near: number, share: number) {
+      const target = lead?.model.screen
+      if (!lead || !target) return
+      screen
+        .set(...target.at)
+        .multiplyScalar(lead.scale)
+        .setY(target.at[1] * lead.scale + LOW)
+      const tall = (target.size[1] * lead.scale) / share
+      const away = tall / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+      camera.position
+        .copy(stood)
+        .lerp(facing.copy(screen).setZ(screen.z + away), near)
+      camera.lookAt(facing.lerpVectors(look, screen, near))
     },
     /**
      * `move` is how much of the change has happened, 0 to 1, and `yaw` how far

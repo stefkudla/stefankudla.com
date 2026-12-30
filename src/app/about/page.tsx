@@ -1,5 +1,6 @@
 import CareerWalk from '@/components/CareerWalk'
 import ContactBand from '@/components/ContactBand'
+import DeskButton from '@/components/desk/DeskButton'
 import PageGraph from '@/components/PageGraph'
 import PageHead from '@/components/PageHead'
 import Profiles from '@/components/Profiles'
@@ -16,7 +17,9 @@ export const metadata = pageMetadata({
 
 const About = () => (
   <>
-    <PageHead title="About Stefan">{BIO[0]}</PageHead>
+    <PageHead title="About Stefan" action={<DeskButton />}>
+      {BIO[0]}
+    </PageHead>
 
     <CareerWalk />
 

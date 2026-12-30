@@ -54,7 +54,13 @@ const config = {
   siteUrl: 'https://stefankudla.com',
   generateIndexSitemap: false,
   // `/services` is noindex (D-07a); the others are files, not pages.
-  exclude: ['/services', '/feed.xml', '/llms.txt', '/llms-full.txt'],
+  exclude: [
+    '/services',
+    '/feed.xml',
+    '/llms.txt',
+    '/llms-full.txt',
+    '/desk-code',
+  ],
   transform: (_, route) => ({ loc: route, lastmod: lastChanged(route) }),
   generateRobotsTxt: process.env.NEXT_PUBLIC_GENERATE_ROBOTS === 'true',
   robotsTxtOptions: {
