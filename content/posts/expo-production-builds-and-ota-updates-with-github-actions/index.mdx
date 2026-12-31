@@ -1,0 +1,296 @@
+---
+title: "Automate Expo Builds and OTA Updates with GitHub Actions"
+date: 2026-12-31
+excerpt: "A GitHub Actions workflow that builds iOS and Android in parallel, and sends an over-the-air update when only the JavaScript changed."
+category: tutorial
+cover: /images/stefan_kudla_ogImage.jpg
+draft: true
+---
+In this tutorial, we'll build a GitHub Actions workflow that releases an Expo app every time you merge to `main`. It handles iOS and Android side by side, and it decides for each one whether you need a new production build or an over-the-air (OTA) update.
+
+I build workflows like this for white-labeled mobile apps. The examples here are generic ones for you to adapt, not the setup from work.
+
+## Build or update?
+
+An Expo app has two layers. The native layer is compiled into the binary that people download from the store. The JavaScript layer sits on top, and it can be replaced later without a new download.
+
+That gives you two ways to ship:
+
+- **Only JavaScript or assets changed:** publish an update. People get it without going through the store.
+- **Native code changed:** make a new build and submit it. This includes adding a native library, upgrading the Expo SDK or changing something like the app icon.
+
+Getting this wrong is how you break an app that's already on someone's phone. If an update calls native code that isn't in their build, it can crash. So we won't leave the decision to whoever is merging.
+
+## Step 1: Let Expo track the native code
+
+Expo can calculate a fingerprint, which is a hash of everything that affects the native layer. If the fingerprint is the same as an existing build's, an update is safe to send to that build.
+
+Set the runtime version to use it:
+
+```json title="app.json"
+{
+  "expo": {
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
+  }
+}
+```
+
+An update only reaches builds with the same runtime version. Someone on an older build with different native code won't receive it.
+
+Then give the production profile a channel, so its builds know where to look for updates:
+
+```json title="eas.json"
+{
+  "build": {
+    "production": {
+      "channel": "production",
+      "environment": "production",
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
+```
+
+## Step 2: Get ready for CI
+
+CI can't answer prompts, so do these once from your own machine:
+
+1. Run `eas update:configure` to set up updates.
+2. Run a production build for each platform, so your signing credentials get created.
+3. Set up store submission for [iOS](https://docs.expo.dev/submit/ios/) and [Android](https://docs.expo.dev/submit/android/).
+4. Create an [Expo access token](https://docs.expo.dev/accounts/programmatic-access/) and save it in your GitHub repo's secrets as `EXPO_TOKEN`.
+
+## Step 3: Split the work by platform
+
+Here's the whole workflow. We'll go through the parts that matter below.
+
+```yaml title=".github/workflows/release.yml"
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [android, ios]
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+
+      - name: Look for a build with the same native code
+        id: native
+        shell: bash
+        run: |
+          HASH=$(eas fingerprint:generate \
+            --platform "$PLATFORM" --build-profile production \
+            --json --non-interactive | jq -er .hash)
+
+          MATCHES=$(eas build:list \
+            --platform "$PLATFORM" --build-profile production \
+            --fingerprint-hash "$HASH" --json --non-interactive \
+            | jq -e '[.[] | select(.status | IN("NEW", "IN_QUEUE", "IN_PROGRESS", "FINISHED"))] | length')
+
+          echo "matches=$MATCHES" >> "$GITHUB_OUTPUT"
+
+      - name: Build and submit
+        if: steps.native.outputs.matches == '0'
+        run: |
+          eas build --platform "$PLATFORM" --profile production \
+            --auto-submit --non-interactive --no-wait
+
+      - name: Publish an over-the-air update
+        if: steps.native.outputs.matches != '0'
+        run: |
+          eas update --platform "$PLATFORM" --channel production \
+            --environment production --non-interactive \
+            --message "$(git log -1 --pretty=%s)"
+```
+
+The `matrix` is what splits the release up. GitHub runs one job per platform at the same time, so Android doesn't wait for iOS.
+
+Set `fail-fast` to `false`. It's on by default, and it cancels the other jobs as soon as one fails. An iOS signing problem shouldn't cancel your Android release.
+
+The `concurrency` group makes sure two merges don't release at the same time. If several merges pile up, GitHub keeps the newest one waiting and cancels the ones in between, which is fine here because the newest has all of their changes.
+
+## Step 4: Check for a matching build
+
+The step called `native` makes the decision. It gets the fingerprint for the code you just merged, then asks Expo if there's already a production build with that fingerprint.
+
+If there is, only the JavaScript changed, so we publish an update. If there isn't, we make a build and submit it. Failed and canceled builds don't count as a match.
+
+Each platform decides for itself. A change that only affects iOS gives you a new iOS build and an Android update from the same merge.
+
+Two small details keep this safe. `shell: bash` turns on `pipefail`, and `jq -e` fails when it gets nothing back. Without them, a failed lookup could look like a match, and you'd publish an update when you needed a build.
+
+The build goes to TestFlight and to the Google Play track you've set up, so you still choose when it goes out to everyone.
+
+## Shard the builds when you have a lot of brands
+
+If you ship the same app under many brands, sometimes you need to build all of them at once. I've had to do this at work. We solved it by spinning up several GitHub runners and giving each one four or five brands to build in parallel.
+
+This works because the runner isn't doing the heavy part. It sets up the config for each brand, and the EAS CLI uploads the project. Expo's servers run the full build. One small Linux runner can start several builds at once, including the iOS ones.
+
+Here's a generic version. List your brands in a file:
+
+```json title="brands.json"
+["north", "south", "east", "west", "coast", "summit", "valley"]
+```
+
+The first job splits that list into groups of five, and the second job gets one runner per group:
+
+```yaml title=".github/workflows/build-all.yml"
+name: Build all brands
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.split.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Split the brands into groups of five
+        id: split
+        run: |
+          SHARDS=$(jq -c '[range(0; length; 5) as $i | .[$i:$i + 5] | join(" ")]' brands.json)
+          echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.brands }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        brands: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Start this group's builds
+        env:
+          BRANDS: ${{ matrix.brands }}
+        run: bash scripts/build-brands.sh
+```
+
+Each runner then starts its group in parallel:
+
+```bash title="scripts/build-brands.sh"
+#!/usr/bin/env bash
+declare -A jobs
+
+for brand in $BRANDS; do
+  APP_BRAND="$brand" eas build --platform all --profile production \
+    --auto-submit --non-interactive --no-wait > "/tmp/$brand.log" 2>&1 &
+  jobs[$brand]=$!
+done
+
+failed=0
+for brand in $BRANDS; do
+  if wait "${jobs[$brand]}"; then
+    echo "Started $brand"
+  else
+    echo "::error::$brand did not start"
+    failed=1
+  fi
+  cat "/tmp/$brand.log"
+done
+
+exit $failed
+```
+
+Seven brands gives you two runners. Add more to the file and the number of runners grows with it.
+
+The script waits for every brand before it exits, so one failure doesn't hide the others. It still fails the job at the end, and the error names the brand. A green check means the builds were started. Whether they finish shows up in Expo, where your plan decides how many run at once.
+
+Two things to set up for this:
+
+- **Your `app.config.js` has to read `APP_BRAND`** and return the right name, app ID and EAS project for each brand. Set `APP_BRAND` in each brand's EAS project too, because variables from a GitHub job aren't passed along to the cloud build.
+- **Keep each brand's config in memory.** If your setup writes files, like copying icons into place, brands sharing a folder will overwrite each other. Give each one its own copy of the project first.
+
+## Build on your own runners
+
+In both workflows, Expo's servers do the build. If your company needs it to happen on its own infrastructure, `eas build --local` runs the whole thing on the GitHub runner instead. An iOS build needs macOS, so the matrix picks the machine too:
+
+```yaml
+runs-on: ${{ matrix.runner }}
+strategy:
+  fail-fast: false
+  matrix:
+    include:
+      - platform: android
+        runner: ubuntu-latest
+        file: app.aab
+      - platform: ios
+        runner: macos-latest
+        file: app.ipa
+```
+
+```yaml
+- run: >
+    eas build --local --platform ${{ matrix.platform }}
+    --profile production --non-interactive
+    --output ${{ matrix.file }}
+```
+
+You take on more this way. You keep the build tools up to date yourself, there's no build cache, and variables marked as secret in EAS have to be set in GitHub as well. The [local builds guide](https://docs.expo.dev/build-reference/local-builds/) lists the limits.
+
+## Roll updates out slowly
+
+An update can reach everyone quickly, and so can a bug. You can send one to a small group first:
+
+```bash
+eas update --channel production --environment production \
+  --message "Fix the receipt screen" --rollout-percentage 10
+```
+
+Raise the number with `eas update:edit` when it looks good. If it doesn't, `eas update:revert-update-rollout` puts people back on the previous version.
+
+Finish a rollout before the next automatic release. While one is active, `eas update` stops instead of publishing over it.
+
+It's also worth looking at when people use your app. [Expo Observe](https://docs.expo.dev/eas/observe/introduction/) showed us our busiest time of day, and we stay away from big releases around it.
+
+## Where to go next
+
+Expo has its own CI service too, and its [deploy to production workflow](https://docs.expo.dev/eas/workflows/examples/deploy-to-production/) makes the same decision with less setup. If your tests and checks already run in GitHub Actions, the version here keeps everything in one place.
+
+If you're new to mobile, I wrote about [how I got started with it](/posts/from-web-to-mobile-development-with-expo).
