@@ -41,6 +41,9 @@ export const BIO = [
   'Before software I worked in music production, as both a recording artist and an audio engineer.',
 ]
 
+/** The studio's site for developers. */
+export const GUIDES = { name: 'wellcoded.dev', url: 'https://wellcoded.dev/' }
+
 /** Stefan's own studio. The words match what its site says. */
 export const STUDIO = {
   name: 'Well Coded Solutions',
@@ -71,6 +74,12 @@ export const STUDIO = {
       summary:
         "The studio's own tool. It checks a local business's Google listing and website, and says what to fix first.",
       url: 'https://curbcheck.io/',
+    },
+    {
+      title: GUIDES.name,
+      summary:
+        "The studio's site for developers, with free guides to software engineering and building with AI.",
+      url: GUIDES.url,
     },
   ],
 }

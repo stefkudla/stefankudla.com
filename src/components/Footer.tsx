@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { LogoName } from './Logo'
+import { GUIDES, STUDIO } from '@/lib/profile'
 import Profiles from './Profiles'
+import Year from './Year'
 
 const PAGES = [
   ['/', 'Home'],
@@ -17,13 +19,19 @@ const Footer: React.FC = () => (
         <LogoName className="mb-6 h-7 w-auto text-fore-primary" />
         <p>
           I also run{' '}
-          <a href="https://wellcodedsolutions.com" className="text-link">
-            Well Coded Solutions
+          <a href={STUDIO.url} className="text-link">
+            {STUDIO.name}
           </a>
-          , websites and apps for small businesses in Las Vegas.
+          , websites and apps for small businesses in Las Vegas, and its
+          developer guides at{' '}
+          <a href={GUIDES.url} className="text-link">
+            {GUIDES.name}
+          </a>
+          .
         </p>
         <p>
-          &copy; {new Date().getFullYear()} Stefan Kudla. All rights reserved.
+          &copy; <Year built={new Date().getFullYear()} /> Stefan Kudla. All
+          rights reserved.
         </p>
       </div>
       <div className="lg:text-right">
@@ -36,6 +44,9 @@ const Footer: React.FC = () => (
             ))}
             <li>
               <a href="/feed.xml">RSS</a>
+            </li>
+            <li>
+              <Link href="/privacy">Privacy</Link>
             </li>
           </ul>
         </nav>

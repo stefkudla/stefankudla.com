@@ -12,6 +12,8 @@ import * as THREE from 'three'
 const VERTEX = /* glsl */ `
 attribute vec3 aCell; // x, z, and a random number from 0 to 1
 uniform float uAct, uTime;
+uniform float uHome, uTaken;
+uniform vec2 uPlot;    // half the house's width and depth
 uniform vec3 uPointer; // x, z, and how much it counts
 varying vec3 vNormalUp;
 varying vec2 vFace;
@@ -59,11 +61,21 @@ void main() {
   card = mix(card, .04 + swell * .12, sunk * inside);
 
   float h = mix(mix(valley, wavy, toWave), card, toCard);
+
+  // The ground around the house. It gives the house its blocks.
+  vec2 past_ = abs(cell) - uPlot;
+  float outside = max(past_.x, past_.y);
+  float toHome = stagger(clamp(uHome, 0., 1.));
+  float taken = step(outside, 0.) * uTaken;
+  float loose = smoothstep(.5, 4., outside);
+  float home = mix(.25 + skyline * smoothstep(0., 7., outside) + swell * .35 * loose, .06, taken);
+  h = mix(h, home, toHome);
+
   float near = exp(-dot(cell - uPointer.xy, cell - uPointer.xy) * .07) * uPointer.z;
-  near *= 1. - inside * toCard;
+  near *= mix(1. - inside * toCard, loose, toHome);
   h += near * mix(1.5, .35, toCard);
 
-  float solid = inside * toCard * (1. - sunk);
+  float solid = inside * toCard * (1. - sunk) * (1. - toHome);
   float side = mix(.8, 1.0, solid);
   vec3 size = vec3(side, h, side);
   float lift = solid * (1.5 + .25 * sin(uTime * .8));
@@ -77,8 +89,9 @@ void main() {
   vec2 past = max(abs(cell - vec2(0., 2.)) - vec2(8., 4.), 0.);
   float under = .5 * exp(-dot(past, past) * .05) * smoothstep(1.78, 2., uAct);
   vLit = clamp(mix(played * toWave, max(inside * (1. - chip) * (1. - sunk), under), toCard) + near * .18, 0., 1.);
-  vChip = inside * chip * toCard * (1. - sunk);
-  vFloor = (1. - inside * (1. - sunk)) * toCard;
+  vLit = mix(vLit, taken * .4 + near * .12, toHome);
+  vChip = (1. - toHome) * inside * chip * toCard * (1. - sunk);
+  vFloor = (1. - inside * (1. - sunk)) * toCard * (1. - toHome);
   vNear = exp(-d * mix(.2, .3, toWave)) * (1. - toCard);
   vSolid = solid * (1. - chip * .75);
   vec4 view = viewMatrix * vec4(world, 1.);
@@ -148,6 +161,9 @@ export const createField = (reach: number) => {
 
   const uniforms = {
     uAct: { value: 0 },
+    uHome: { value: 0 },
+    uTaken: { value: 0 },
+    uPlot: { value: new THREE.Vector2(10, 10) },
     uTime: { value: 0 },
     uPointer: { value: new THREE.Vector3() },
     uInk: { value: new THREE.Vector3(...INK) },

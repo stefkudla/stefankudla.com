@@ -8,7 +8,14 @@ import ContactBand from '@/components/ContactBand'
 import PageGraph from '@/components/PageGraph'
 import { getPostRows } from '@/lib/posts'
 import { pageMetadata } from '@/lib/metadata'
-import { EXPO_VIDEO, PERSON, PUBLICATIONS, UPWORK } from '@/lib/profile'
+import {
+  EXPO_VIDEO,
+  GUIDES,
+  PERSON,
+  PUBLICATIONS,
+  STUDIO,
+  UPWORK,
+} from '@/lib/profile'
 import EuronetLogo from '../../public/images/logos/euronet_worldwide_logo.jpeg'
 
 export const metadata = pageMetadata({
@@ -50,10 +57,10 @@ const Home = () => (
           <div className="panel-words">
             <h2 className="title">Music came first</h2>
             <p className="lead">
-              I moved to Las Vegas to pursue a career in music. I taught myself
-              the ins and outs of Ableton, then began recording local artists
-              from my home studio, producing everything from hip hop and R&amp;B
-              to house and dubstep.
+              I moved to Las Vegas to pursue a career in music. I studied the
+              ins and outs of Ableton, then began recording local artists from
+              my home studio, producing everything from hip hop and R&amp;B to
+              house and dubstep.
             </p>
           </div>
         </div>
@@ -95,6 +102,35 @@ const Home = () => (
               </a>
               <Link href="/about" className="text-link">
                 See my work history
+              </Link>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel" data-panel>
+        <Still name="studio" />
+        <div className="sheet">
+          <div className="panel-words">
+            <h2 className="title">I also run my own studio</h2>
+            <p className="lead">
+              I&apos;m the founder of{' '}
+              <a href={STUDIO.url} className="text-link">
+                {STUDIO.name}
+              </a>
+              , a software studio in Las Vegas. It plans, designs and builds
+              custom websites, apps and AI workflows for small businesses.
+            </p>
+            <p className="copy mt-5">
+              The studio also publishes{' '}
+              <a href={GUIDES.url} className="text-link">
+                {GUIDES.name}
+              </a>
+              , free guides to software engineering and building with AI.
+            </p>
+            <p className="mt-6">
+              <Link href="/projects" className="text-link">
+                See what I&apos;ve built there
               </Link>
             </p>
           </div>

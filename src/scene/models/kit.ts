@@ -25,8 +25,15 @@ export type Model = {
       draw: (context: CanvasRenderingContext2D) => void
     ) => void
   }
-  /** Moves between its versions, 0 to 1. */
-  pose?: (detail: number) => void
+  /**
+   * Whether this line from the viewer meets something to press, and with `act`
+   * presses it. The line is in the scene's units.
+   */
+  touch?: (line: THREE.Ray, act: boolean) => boolean
+  /** Does what a key would, or with no key what the model does. */
+  type?: (key?: string) => void
+  /** Moves what was pressed on by some seconds. False once it's all at rest. */
+  step?: (seconds: number) => boolean
   /** What moves by itself, in seconds. */
   live?: (time: number) => void
 }
@@ -285,6 +292,12 @@ export const createPart = () => {
       shape.rotateY(Math.PI / 2)
       return part.add(material, shape, place)
     },
+    /** How many points it has in a material so far. */
+    count: (material: THREE.Material) =>
+      (shapes.get(material) ?? []).reduce(
+        (sum, shape) => sum + shape.getAttribute('position').count,
+        0
+      ),
     build() {
       const group = new THREE.Group()
       for (const [material, geometries] of shapes) {

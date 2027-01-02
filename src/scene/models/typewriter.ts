@@ -1,30 +1,59 @@
 import * as THREE from 'three'
-import { createPart, drawMark, type Kit, type Model, type Vec } from './kit'
+import {
+  createPart,
+  drawMark,
+  during,
+  type Kit,
+  type Model,
+  type Vec,
+} from './kit'
 
 const ROWS = ['1234567890-', 'QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM,.?']
 const PLATEN: Vec = [0, 5.35, -2.7]
 const ROLL = 0.78 // the platen's radius
 const PAPER = 8.4
 
+const SPACE = -1 // the long key at the front, where a key's number goes
+
+// The paper, in the model's units, and the print on it, in its picture's pixels.
+const SIDE = 1024
+const UNIT = SIDE / PAPER
+const PITCH = 43.2 // one letter's width
+const COLUMNS = 20
+const MARGIN = 80
+const LINE = 0.74
+const HEAD = 0.95 // down to the first line
+const STRIKE = 0.72 // from the sheet's end up to where the letters land
+const LONGEST = 8.4
+
 const TYPED = [
-  'Reduce redundancy in your code by',
-  'coding your design system with',
-  'Tailwind CSS.',
+  'Coding Your Design',
+  'System',
   '',
-  'As I’m primarily using Tailwind in my',
-  'React projects, I couldn’t tell you a',
-  'better recipe for building a UI',
+  'Reduce redundancy in',
+  'your code by coding',
+  'your design system',
+  'with Tailwind CSS.',
 ]
 
-/** A sheet that comes over the back of the platen and leans away. */
-const sheet = (length: number) => {
-  const geometry = new THREE.PlaneGeometry(PAPER, length, 1, 60)
+/** How much of the sheet is out when this line is being typed. */
+const lengthAt = (line: number) => HEAD + line * LINE + STRIKE
+
+/**
+ * Shapes a sheet with this much of it fed through: around the platen, over the
+ * back of it, and leaning away.
+ */
+const shape = (geometry: THREE.PlaneGeometry, length: number) => {
   const position = geometry.getAttribute('position')
+  const uv = geometry.getAttribute('uv')
   const around = 2.2 // how much of the sheet still hugs the platen, in radians
   const radius = ROLL + 0.03
+  const rows = position.count / 2
   for (let i = 0; i < position.count; i++) {
-    const along = position.getY(i) + length / 2
+    const up = 1 - Math.floor(i / 2) / (rows - 1)
+    const along = up * length
     const angle = along / radius
+    uv.setY(i, 1 - ((1 - up) * length) / PAPER)
     if (angle < around) {
       const a = -0.6 + angle
       position.setY(i, Math.sin(a) * radius)
@@ -40,11 +69,14 @@ const sheet = (length: number) => {
       )
     }
   }
+  position.needsUpdate = uv.needsUpdate = true
   geometry.computeVertexNormals()
-  return geometry
 }
 
-/** For Posts: a typewriter, with a post on its way out of it. */
+/**
+ * For Posts: a typewriter, with a post on its way out of it. It types: each key
+ * can be pressed, and prints on the paper.
+ */
 export const createTypewriter = (kit: Kit): Model => {
   const root = new THREE.Group()
 
@@ -178,11 +210,15 @@ export const createTypewriter = (kit: Kit): Model => {
     )
   })
   const keys = createPart()
+  const metals = [kit.steel, kit.black, kit.chrome, letters]
+  /** Each key's place, and which points of each material are its own. */
+  const spots: { letter: string; at: THREE.Vector3; points: number[][] }[] = []
   let index = 0
   ROWS.forEach((row, r) => {
     const z = 2.25 + r * 0.98
     const y = 2.68 - r * 0.27
-    ;[...row].forEach((_, c) => {
+    ;[...row].forEach((letter, c) => {
+      const before = metals.map(keys.count)
       const x = (c - (row.length - 1) / 2) * 1.0 + (r % 2 ? 0.12 : -0.12)
       keys.rod(kit.steel, 0.07, 0.9, { at: [x, y - 0.45, z] }, 8)
       keys.rod(kit.black, 0.4, 0.16, { at: [x, y, z] }, 28)
@@ -202,9 +238,15 @@ export const createTypewriter = (kit: Kit): Model => {
         at: [x, y + 0.1, z],
         turn: [-Math.PI / 2 + 0.12, 0, 0],
       })
+      spots.push({
+        letter,
+        at: new THREE.Vector3(x, y + 0.1, z),
+        points: metals.map((metal, m) => [before[m], keys.count(metal)]),
+      })
       index++
     })
   })
+  const bar = metals.map(keys.count)
   keys.box(kit.black, [6.4, 0.2, 0.55], { at: [0, 1.62, 5.95] }, 0.09)
   keys.rod(kit.steel, 0.07, 0.8, { at: [-2.4, 1.3, 5.9] }, 8)
   keys.rod(kit.steel, 0.07, 0.8, { at: [2.4, 1.3, 5.9] }, 8)
@@ -220,7 +262,7 @@ export const createTypewriter = (kit: Kit): Model => {
       turn: [-0.36, 0, 0],
     })
     // The bail that holds the paper down, on its two rollers.
-    .rod(kit.chrome, 0.07, 10.6, { at: [0, py + 0.42, pz + 0.92], turn: lying })
+    .rod(kit.chrome, 0.07, 10.6, { at: [0, py + 0.95, pz + 0.42], turn: lying })
   for (const side of [-1, 1]) {
     carriage
       .box(
@@ -239,13 +281,13 @@ export const createTypewriter = (kit: Kit): Model => {
         40
       )
       .rod(kit.rubber, 0.2, 0.7, {
-        at: [side * 2.4, py + 0.42, pz + 0.92],
+        at: [side * 2.4, py + 0.95, pz + 0.42],
         turn: lying,
       })
       .box(
         kit.chrome,
         [0.1, 0.12, 1.2],
-        { at: [side * 5.3, py + 0.3, pz + 0.4] },
+        { at: [side * 5.3, py + 0.84, pz - 0.1] },
         0.04
       )
     for (let i = 0; i < 20; i++) {
@@ -277,18 +319,34 @@ export const createTypewriter = (kit: Kit): Model => {
       at: [-8, py + 1, pz + 3.35],
     })
 
-  const LENGTH = 9
-  const page = kit.drawn(1024, 1097, false, context => {
-    context.fillStyle = '#f4f7ff'
-    context.fillRect(0, 0, 1024, 1097)
-    context.fillStyle = '#16203c'
-    context.font = `700 58px ${kit.mono}`
-    context.fillText('Coding Your Design System', 78, 130)
-    context.font = `500 37px ${kit.mono}`
-    TYPED.forEach((line, i) => context.fillText(line, 78, 226 + i * 62))
+  let ink!: CanvasRenderingContext2D
+  const print = (letter: string, column: number, line: number) => {
+    // No two strikes are quite the same.
+    ink.globalAlpha = 0.84 + Math.random() * 0.16
+    ink.fillText(
+      letter,
+      MARGIN + column * PITCH,
+      (HEAD + line * LINE) * UNIT + (Math.random() - 0.5) * 3
+    )
+    ink.globalAlpha = 1
+  }
+  const blank = () => {
+    ink.fillStyle = '#f4f7ff'
+    ink.fillRect(0, 0, SIDE, SIDE)
+    ink.fillStyle = '#16203c'
+  }
+  const page = kit.drawn(SIDE, SIDE, false, context => {
+    ink = context
+    ink.font = `600 72px ${kit.mono}`
+    blank()
+    TYPED.forEach((text, line) =>
+      [...text].forEach((letter, column) => print(letter, column, line))
+    )
   })
-  const paper = new THREE.Mesh(sheet(LENGTH), page)
+  const sheet = new THREE.PlaneGeometry(PAPER, 1, 1, 60)
+  const paper = new THREE.Mesh(sheet, page)
   paper.castShadow = true
+  paper.frustumCulled = false
   // It only shows above the platen, so it seems to be fed through.
   const feed = new THREE.Group()
   feed.add(paper)
@@ -298,18 +356,186 @@ export const createTypewriter = (kit: Kit): Model => {
   carriageGroup.add(carriage.build(), feed)
   const bodyGroup = body.build()
   const keysGroup = keys.build()
-  root.add(bodyGroup, keysGroup, carriageGroup)
 
+  // The one type bar that's up, from its place in the basket to the paper.
+  const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1), kit.steel)
+  hammer.geometry.translate(0, 0, 0.5)
+  hammer.visible = false
+  hammer.frustumCulled = false
+  const foot = new THREE.Vector3()
+  const head = new THREE.Vector3()
+  const mouth = new THREE.Vector3(0, 5.3, -1.86)
+
+  root.add(bodyGroup, keysGroup, carriageGroup, hammer)
+
+  /** Each material's points, as they were, to press some of them down. */
+  const layers = metals.map(metal => {
+    const mesh = keysGroup.children.find(
+      child => (child as THREE.Mesh).material === metal
+    ) as THREE.Mesh
+    const position = mesh.geometry.getAttribute(
+      'position'
+    ) as THREE.BufferAttribute
+    return { position, still: position.array.slice() }
+  })
+  const sink = (key: number, depth: number) =>
+    layers.forEach(({ position, still }, i) => {
+      const [from, to] =
+        key === SPACE ? [bar[i], position.count] : spots[key].points[i]
+      if (from === to) return
+      for (let n = from; n < to; n++) position.setY(n, still[n * 3 + 1] - depth)
+      position.addUpdateRange(from * 3, (to - from) * 3)
+      position.needsUpdate = true
+    })
+
+  let line = TYPED.length
+  let column = 0
+  let length = lengthAt(line)
+  let fresh = 0 // how far along changing the sheet is, in seconds
+  let pause = 0 // until the next letter can go
+  let begun = false // the carriage waits in the middle until someone types
+  let strike = 0
+  const waiting: string[] = []
+  const down = new Map<number, number>() // each pressed key, and for how long
+  shape(sheet, length)
+
+  const keyFor = (letter: string) =>
+    letter === ' '
+      ? SPACE
+      : spots.findIndex(spot => spot.letter === letter.toUpperCase())
+
+  const turnLine = () => {
+    column = 0
+    line++
+    pause = 0.24
+    if (lengthAt(line) > LONGEST) {
+      fresh = 0.001
+      line = 0
+    }
+  }
+  const next = () => {
+    const letter = waiting[0]
+    begun = true
+    if (letter === '\n') {
+      waiting.shift()
+      return turnLine()
+    }
+    if (column === COLUMNS) return turnLine()
+    waiting.shift()
+    const key = keyFor(letter)
+    if (letter !== ' ') {
+      print(letter, column, line)
+      page.map!.needsUpdate = true
+      strike = 0.11
+      const fan = (((Math.max(key, 0) * 11) % 29) / 14 - 1) * 1.36
+      foot.set(Math.sin(fan) * 2, 4.44, -1.25 + Math.cos(fan) * 2)
+    }
+    column++
+    pause = 0.055
+  }
+
+  const type = (letter?: string) => {
+    if (!letter || waiting.length > 80) return
+    const key = letter === '\n' ? undefined : keyFor(letter)
+    if (key !== undefined && (key >= 0 || key === SPACE) && letter !== '\n') {
+      if (letter === ' ' || key !== SPACE) down.set(key, 0)
+    }
+    waiting.push(letter)
+  }
+
+  const spot = new THREE.Vector3()
+  const end = new THREE.Vector3()
   return {
     root,
     plot: [7.5, 7],
-    pose(detail) {
-      // The paper comes further up, and the carriage goes along with it.
-      const out = 0.72 + 0.28 * detail
-      carriageGroup.position.x = -0.9 * detail
-      paper.scale.set(1, out, 1)
-      paper.material.map!.repeat.set(1, out)
-      paper.material.map!.offset.set(0, 1 - out)
+    touch(ray, act) {
+      const scale = root.getWorldScale(end).x
+      let best = 0.72 * scale // nearer than the gap between two keys
+      let found: string | undefined
+      for (const { letter, at } of spots) {
+        const far = ray.distanceToPoint(root.localToWorld(spot.copy(at)))
+        if (far < best) [best, found] = [far, letter]
+      }
+      for (let x = -3; x <= 3; x += 0.5) {
+        const far = ray.distanceToPoint(
+          root.localToWorld(spot.set(x, 1.8, 5.95))
+        )
+        if (far < best) [best, found] = [far, ' ']
+      }
+      // The lever takes it to a new line.
+      for (const at of [1.2, 2.3, 3.3]) {
+        spot.set(-6.9 - (at - 1.2) * 0.52, py + 1, pz + at)
+        const far = ray.distanceToPoint(carriageGroup.localToWorld(spot))
+        if (far < best) [best, found] = [far, '\n']
+      }
+      if (found && act) type(found)
+      return !!found
+    },
+    type,
+    step(seconds) {
+      pause = Math.max(0, pause - seconds)
+      if (!pause && !fresh && waiting.length) next()
+
+      for (const [key, time] of down) {
+        const now = time + seconds
+        // Down at once, and back up a little slower.
+        sink(key, 0.3 * Math.min(1, now / 0.03) * (1 - during(now, 0.07, 0.2)))
+        if (now > 0.2) down.delete(key)
+        else down.set(key, now)
+      }
+
+      strike = Math.max(0, strike - seconds)
+      hammer.visible = strike > 0
+      if (strike) {
+        const up = Math.min(1, strike / 0.07)
+        head.lerpVectors(foot, mouth, 0.45 + 0.55 * up)
+        head.y += Math.sin(up * Math.PI) * 0.6
+        hammer.position.copy(foot)
+        hammer.scale.z = foot.distanceTo(head)
+        root.localToWorld(head)
+        hammer.lookAt(head)
+      }
+
+      // Each letter lands in the middle, so the carriage moves under it.
+      const aim = begun
+        ? PAPER / 2 - (MARGIN + (column + 0.5) * PITCH) / UNIT
+        : 0
+      const { position } = carriageGroup
+      const off = aim - position.x
+      position.x =
+        Math.abs(off) < 0.004 ? aim : aim - off * Math.exp(-seconds * 26)
+
+      if (fresh) {
+        // Out goes the full sheet, and a clean one comes in.
+        fresh += seconds
+        const gone = Math.min(1, fresh / 0.5)
+        paper.position.y = gone * gone * 16
+        if (gone === 1) {
+          fresh = 0
+          pause = 0.3
+          paper.position.y = 0
+          length = 0.2
+          blank()
+          page.map!.needsUpdate = true
+          shape(sheet, length)
+        }
+      } else if (length !== lengthAt(line)) {
+        const rest = lengthAt(line) - length
+        length =
+          rest < 0.004
+            ? lengthAt(line)
+            : length + rest * (1 - Math.exp(-seconds * 16))
+        shape(sheet, length)
+      }
+
+      return !!(
+        waiting.length ||
+        down.size ||
+        strike ||
+        fresh ||
+        position.x !== aim ||
+        length !== lengthAt(line)
+      )
     },
   }
 }

@@ -8,6 +8,7 @@ import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { LOGO_K_PIECES, LOGO_MARK } from '@/lib/logo'
 import { createCard } from './card'
 import { BLUE, createField } from './field'
+import { createHouse } from './house'
 import { createRenderer, fitTo, FOV, type Frame } from './renderer'
 import { studio, type Strip } from './studio'
 
@@ -34,7 +35,9 @@ const VIEWS: View[] = [
   { at: [-5, 6.4, 34], look: [-0.5, 5, 0] },
   { at: [10, 9, 36], look: [0, 3.9, 0] },
   { at: [-13, 43, 40], look: [0, 0.6, 0] },
+  { at: [-18, 21.5, 44.4], look: [-0.2, 3.7, 0] },
 ]
+const PHONE_BACK = 1.1 // how much further away the house has to be on a phone
 
 const smooth = (t: number) => {
   const c = Math.min(1, Math.max(0, t))
@@ -79,7 +82,11 @@ const glowTexture = () => {
   return new THREE.CanvasTexture(canvas)
 }
 
-export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
+export const createScene = (
+  canvas: HTMLCanvasElement,
+  reach: number,
+  small: boolean
+) => {
   const renderer = createRenderer(canvas)
   if (!renderer) return null
   renderer.setClearColor(0x000000, 0)
@@ -94,6 +101,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     FOOT,
   ])
   scene.add(field.mesh, card.mesh)
+  const house = createHouse(renderer, scene, small)
 
   // Letters are cut off at the ground, or they'd show between the columns
   // while they sink.
@@ -166,16 +174,27 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
   const look = new THREE.Vector3()
   const goal = new THREE.Vector3()
 
-  const draw = ({ act, time, pointer }: Frame) => {
+  const draw = ({ act: whole, time, pointer }: Frame) => {
     const { uniforms } = field
-    uniforms.uAct.value = act
+    // After the card comes the house. The card goes back into the columns the
+    // way it came, and they become the ground the house is built from.
+    const after = Math.max(0, whole - 2)
+    const act = Math.min(whole, 2)
+    const back = 2 - 0.32 * Math.min(1, after / 0.42)
+    uniforms.uAct.value = after ? back : act
+    uniforms.uHome.value = (after - 0.36) / 0.3
+    uniforms.uTaken.value = house.draw(after, time)
     uniforms.uTime.value = time
 
     // The view, eased between the act it left and the one it's going to.
-    const from = Math.min(1, Math.floor(act))
-    const step = smooth(act - from)
+    const from = Math.min(2, Math.floor(whole))
+    const step = smooth(whole - from)
     at.set(...VIEWS[from].at).lerp(goal.set(...VIEWS[from + 1].at), step)
     look.set(...VIEWS[from].look).lerp(goal.set(...VIEWS[from + 1].look), step)
+    if (small && after)
+      at.sub(look)
+        .multiplyScalar(1 + (PHONE_BACK - 1) * step)
+        .add(look)
     at.x += pointer.x * 2.6
     at.y -= pointer.y * 1.4
     camera.position.copy(at)
@@ -193,9 +212,12 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
     // The stem lifts clear of the columns, and the whole mark comes to rest on
     // the card just as the card does.
     const rise = 4.5 * smooth((act - 1) / 0.4)
-    const gap = 2.2 * (1 - smooth((act - 1.66) / 0.34))
+    // Before the card goes back down, the mark sinks into it.
+    const gone = after ? 1 - smooth((back - 1.78) / 0.08) : 0
+    const gap = 2.2 * (1 - smooth((act - 1.66) / 0.34)) - gone * 0.3
+    mark.visible = gone < 1
     card.place(
-      act,
+      after ? back : act,
       time,
       pointer.x * pointer.weight,
       pointer.y * pointer.weight
@@ -238,6 +260,7 @@ export const createScene = (canvas: HTMLCanvasElement, reach: number) => {
         if (object instanceof THREE.Mesh) object.geometry.dispose()
       })
       card.destroy()
+      house.destroy()
       environment.dispose()
       renderer.dispose()
     },

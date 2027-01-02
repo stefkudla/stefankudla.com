@@ -79,7 +79,11 @@ const photograph = async (path, name, phone) => {
   }
 }
 for (const phone of [false, true]) {
-  await photograph('/', act => ['mark', 'waveform', 'card'][act], phone)
+  await photograph(
+    '/',
+    act => ['mark', 'waveform', 'card', 'studio'][act],
+    phone
+  )
   await photograph('/about', act => `career-${act}`, phone)
 }
 await browser.close()

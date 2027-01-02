@@ -10,7 +10,7 @@ import { BLUE, INK } from './field'
 import { createBlocks, type Blocks } from './models/blocks'
 import { createDesk } from './models/desk'
 import { createDevices } from './models/devices'
-import { createKit, during, smooth, type Kit, type Model } from './models/kit'
+import { createKit, smooth, type Kit, type Model } from './models/kit'
 import { createMailbox } from './models/mailbox'
 import { createTypewriter } from './models/typewriter'
 import { createRenderer, fitTo, FOV } from './renderer'
@@ -36,16 +36,8 @@ type Page = {
   ground: Ground
   model?: (kit: Kit) => Model
   scale?: number
-  /** Which version of the model, from 0 to 1. */
-  detail?: number
 }
-export type Layout =
-  | 'valley'
-  | 'projects'
-  | 'posts'
-  | 'post'
-  | 'about'
-  | 'contact'
+export type Layout = 'valley' | 'projects' | 'posts' | 'about' | 'contact'
 
 const PAGES: Record<Layout, Page> = {
   // Low in the middle and rising around it, as on the homepage.
@@ -57,8 +49,6 @@ const PAGES: Record<Layout, Page> = {
   },
   projects: { ground: city(4), model: createDevices, scale: 1 },
   posts: { ground: city(3), model: createTypewriter, scale: 0.84 },
-  // A single post is the same typewriter, further down the page.
-  post: { ground: city(3), model: createTypewriter, scale: 0.84, detail: 1 },
   about: { ground: city(6), model: createDesk, scale: 0.76 },
   // Rings going out from the mailbox.
   contact: {
@@ -122,8 +112,6 @@ type Actor = {
   scale: number
   here: number
   from: number
-  detail: number
-  detailFrom: number
 }
 
 export const createSkyline = (
@@ -224,11 +212,11 @@ export const createSkyline = (
   camera.lookAt(look)
   const screen = new THREE.Vector3()
   const facing = new THREE.Vector3()
+  const pointer = new THREE.Raycaster()
 
   // Models are built the first time their page is visited, then kept.
   const actors = new Map<(kit: Kit) => Model, Actor>()
   let lead: Actor | undefined
-  let detail = 0
 
   const actorFor = (page: Page) => {
     if (!page.model) return undefined
@@ -245,7 +233,6 @@ export const createSkyline = (
       const holder = new THREE.Group()
       holder.add(model.root)
       stand.add(holder)
-      model.pose?.(page.detail ?? 0)
       const blocks = createBlocks(model.root, surface, LOW)
       holder.add(blocks.mesh)
       actor = {
@@ -255,8 +242,6 @@ export const createSkyline = (
         scale,
         here: 0,
         from: 0,
-        detail: 0,
-        detailFrom: 0,
       }
       actors.set(page.model, actor)
     }
@@ -299,10 +284,8 @@ export const createSkyline = (
       for (const actor of actors.values()) {
         if (start) actor.here = 0
         actor.from = actor.here
-        actor.detailFrom = actor.detail
       }
       lead = next
-      detail = page.detail ?? 0
       if (next)
         uniforms.uPlot.value.set(
           next.model.plot[0] * next.scale,
@@ -352,20 +335,25 @@ export const createSkyline = (
           // One that's already here, or half built, carries on from there.
           actor.here =
             from > 0 ? from + (1 - from) * ramp(0, 0.7) : ramp(START, 1)
-          actor.detail =
-            from > 0
-              ? actor.detailFrom +
-                (detail - actor.detailFrom) * during(move, 0.1, 0.9)
-              : detail
           uniforms.uPlot.value.z = blocks.taken(actor.here)
         }
         blocks.build(actor.here)
         if (!actor.here) continue
-        model.pose?.(actor.detail)
         model.root.parent!.rotation.y = yaw
       }
       renderer.render(scene, camera)
     },
+    /** Presses, or only looks for, what's at a point of the picture, 0 to 1. */
+    touch(x: number, y: number, act: boolean) {
+      if (lead?.here !== 1 || !lead.model.touch) return false
+      pointer.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera)
+      return lead.model.touch(pointer.ray, act)
+    },
+    type(key?: string) {
+      lead?.model.type?.(key)
+    },
+    /** Moves what was pressed on. False once it's all at rest. */
+    step: (seconds: number) => lead?.model.step?.(seconds) ?? false,
     resize: fitTo(renderer, camera),
     destroy() {
       scene.traverse(object => {

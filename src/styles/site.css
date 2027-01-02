@@ -199,20 +199,24 @@ body {
   mask-image: linear-gradient(90deg, transparent 22%, #000 62%);
 }
 @media (max-width: 899px) {
-  /* Under the words, in room of its own. A post's title needs that room. */
+  /* Under the words, in room of its own. */
+  body {
+    --model: 14.5rem;
+  }
+  /* Large enough for a finger to find its keys. */
+  body:has(.typewriter) {
+    --model: 19rem;
+  }
   @media (prefers-reduced-motion: no-preference) {
     .page-head {
-      padding-bottom: 14.5rem;
+      padding-bottom: var(--model);
     }
   }
   .skyline {
     mask-image: linear-gradient(
-      transparent calc(100% - 16rem),
-      #000 calc(100% - 13rem)
+      transparent calc(100% - var(--model) - 1.5rem),
+      #000 calc(100% - var(--model) + 1.5rem)
     );
-  }
-  html:has(.post-facts) .skyline {
-    display: none;
   }
 }
 .skyline[data-live] {
@@ -245,27 +249,60 @@ body {
 .skyline[data-near]::before {
   opacity: var(--near);
 }
-.page-head:has(.desk-hit) {
+.page-head:has(.desk-hit, .model-hit) {
   position: relative;
 }
-.desk-hit {
+.desk-hit,
+.model-hit {
   display: none;
   position: absolute;
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 13rem;
+  height: calc(var(--model) - 1.5rem);
+  touch-action: manipulation;
+}
+.desk-hit {
   cursor: zoom-in;
 }
-body:has(.skyline[data-live]) .desk-hit {
+body:has(.skyline[data-live]) :is(.desk-hit, .model-hit) {
   display: block;
 }
 @media (min-width: 900px) {
-  .desk-hit {
+  .desk-hit,
+  .model-hit {
     left: 56%;
     width: auto;
     height: 100%;
   }
+}
+/* The same in words. Its place is kept while the model loads. */
+.model-control {
+  position: relative;
+  visibility: hidden;
+}
+body:has(.skyline[data-live]) .model-control {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  p:has(> .model-control) {
+    display: none;
+  }
+}
+.typewriter input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 1rem; /* smaller, and an iPhone zooms in on it */
+  pointer-events: none;
+}
+.typewriter label {
+  cursor: pointer;
+}
+.typewriter input:focus-visible + label {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
 }
 
 .desk {
@@ -958,8 +995,9 @@ a.cell:focus-visible {
 
 /* ------------------------------------------------------------ Contact card -- */
 .pay-card-scene {
-  perspective: 1100px;
-  width: min(100%, 30rem);
+  position: relative;
+  perspective: 1500px;
+  width: min(100%, 31rem);
   margin-inline: auto;
 }
 .pay-card {
@@ -967,85 +1005,119 @@ a.cell:focus-visible {
   display: block;
   width: 100%;
   aspect-ratio: 1.586;
+  border-radius: 3.7% / 5.9%;
   transform-style: preserve-3d;
-  transform: rotateX(var(--tip, 8deg))
-    rotateY(calc(var(--turn, -16deg) + var(--flip, 0deg)));
+  transform: rotateX(var(--tip, 7deg))
+    rotateY(calc(var(--turn, -11deg) + var(--flip, 0deg)));
   transition: transform 700ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 .pay-card[aria-pressed='true'] {
   --flip: 180deg;
 }
-.pay-face {
+.pay-face,
+.pay-edge {
   position: absolute;
   inset: 0;
-  border-radius: 1.1rem;
+  border-radius: inherit;
+}
+.pay-face {
+  container-type: inline-size;
+  transform: translateZ(3px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
-  background: linear-gradient(
-    115deg,
-    #3d7dff,
-    var(--color-accent) 42%,
-    #0b3cae
-  );
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  background: #1257f5;
   color: #fff;
   text-align: left;
 }
 .pay-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(3px);
 }
-/* The card's thickness: the same shape, stacked behind the face. */
-.pay-edge {
-  position: absolute;
-  inset: 0;
-  border-radius: 1.1rem;
-  background: #0a2f8c;
-}
-.pay-card-mark {
-  position: absolute;
-  right: -6%;
-  top: -14%;
-  height: 128%;
-  color: rgb(255 255 255 / 0.13);
-}
-.pay-chip {
-  position: absolute;
-  left: 8%;
-  top: 36%;
-  width: 13%;
-  aspect-ratio: 1.25;
-  border-radius: 0.35rem;
-  background: linear-gradient(135deg, #f1f5ff, #a9b9dd);
-}
-.pay-chip::after {
+/* The light on it: a soft band that crosses as it turns, and a bright rim. */
+.pay-face::before {
   content: '';
   position: absolute;
-  inset: 30% 0;
-  border-block: 1px solid #5a6788;
+  z-index: 1;
+  inset: -20% -60%;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgb(190 214 255 / 0.2) 47%,
+    rgb(190 214 255 / 0.05) 56%,
+    transparent 66%
+  );
+  transform: translateX(var(--sheen, -14%));
+  transition: transform 700ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.pay-face::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 3.7% / 5.9%;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+/* The card's thickness: the same shape, stacked between its two faces. */
+.pay-edge {
+  background: #6ea0ff;
+}
+.pay-shadow {
+  position: absolute;
+  inset: 10% 5% -8%;
+  background: #01030b;
+  filter: blur(1.75rem);
+  opacity: 0.8;
+}
+.pay-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .pay-name {
   position: absolute;
-  left: 8%;
-  bottom: 9%;
+  left: 12.5%;
+  bottom: 11%;
+  font-size: 4.6cqw;
+  font-weight: 600;
+  line-height: 1;
+}
+.pay-mark {
+  position: absolute;
+  right: 8%;
+  bottom: 11%;
+  height: 25%;
+  filter: drop-shadow(0.1rem 0.2rem 0.3rem rgb(2 10 44 / 0.45));
 }
 .pay-stripe {
   position: absolute;
-  inset: 13% 0 auto;
-  height: 21%;
-  background: var(--color-ink);
+  inset: 11% 0 auto;
+  height: 19%;
+  background: #070b18;
 }
 .pay-sign {
   position: absolute;
   left: 8%;
-  right: 8%;
-  top: 47%;
-  padding: 0.55rem 0.9rem;
+  top: 42%;
+  width: 62%;
+  padding: 2.6cqw 3.2cqw;
   background: #eef2fa;
   color: var(--color-ink);
+  font-size: 3.5cqw;
+  font-weight: 600;
+  line-height: 1;
+}
+.pay-small {
+  position: absolute;
+  left: 8%;
+  bottom: 11%;
+  font-size: 3.2cqw;
+  line-height: 1.45;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pay-card {
+  .pay-card,
+  .pay-face::before {
     transition: none;
   }
 }
@@ -1174,6 +1246,9 @@ a.cell:focus-visible {
   }
   .cells > :nth-child(even) {
     border-left: 1px solid var(--color-line);
+  }
+  .cells > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

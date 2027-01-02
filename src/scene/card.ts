@@ -4,11 +4,11 @@
  * one for color and one for how the surface takes the light.
  */
 import * as THREE from 'three'
+import { CARD, cardWave } from '@/lib/card'
 import { LOGO_MARK } from '@/lib/logo'
 
 // A bank card's proportions, just inside the columns' outline.
-const WIDTH = 22.8
-const HEIGHT = WIDTH / 1.586
+const { width: WIDTH, height: HEIGHT } = CARD
 const CORNER = 0.85
 const THICK = 0.26
 const BEVEL = 0.07
@@ -40,17 +40,8 @@ const drawFace: Draw = (c, paint) => {
 
   // The song from the panel before, printed matte across the whole face.
   paint('#0f4be0', finish(0.5, 0.3))
-  for (let x = 0.3; x < w; x += 0.34) {
-    const wave =
-      Math.abs(
-        Math.sin(x * 0.9) * 0.45 +
-          Math.sin(x * 1.7 + 1.7) * 0.4 +
-          Math.sin(x * 0.37 + 4) * 0.35
-      ) *
-      (0.35 + 0.65 * Math.sin((x / w) * Math.PI))
-    const tall = 0.3 + wave * h * 0.92
+  for (const { x, tall } of cardWave())
     c.fillRect(x, (h - tall) / 2, 0.17, tall)
-  }
 
   // The chip: a plate over the columns' own, then the gaps between its contacts.
   const chip = { x: 2.85, y: 5.49, w: 3.1, h: 2.4 }
@@ -233,13 +224,15 @@ export const createCard = (
       mesh.quaternion.setFromEuler(turn)
       mesh.updateMatrixWorld()
     },
-    /** Where the mark belongs right now, `gap` above its place on the card. */
+    /** Where the mark belongs right now, `gap` above its place on the card, or
+     * below it, down to -0.3. */
     seat(target: THREE.Vector3, gap: number) {
       // Its shadow spreads and fades with height, and closes in as it lands.
       const drop = 0.12 + gap * 0.22
       shadow.mesh.position.set(MARK.x + drop, MARK.y - drop, MARK.z + 0.01)
       shadow.mesh.scale.setScalar(1 + gap * 0.05)
-      shadow.material.opacity = 0.6 * face.opacity * Math.max(0, 1 - gap / 4)
+      shadow.material.opacity =
+        0.6 * face.opacity * Math.max(0, gap < 0 ? 1 + gap / 0.3 : 1 - gap / 4)
       return mesh.localToWorld(target.copy(MARK).setZ(MARK.z + gap))
     },
     destroy() {

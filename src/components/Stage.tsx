@@ -48,7 +48,7 @@ const Stage: React.FC<{ children: React.ReactNode; jobs?: Work[] }> = ({
         : await import('@/scene/stage').then(
             ({ createScene }) =>
               (canvas: HTMLCanvasElement) =>
-                createScene(canvas, small ? 28 : 32)
+                createScene(canvas, small ? 28 : 32, small)
           )
       if (unmounted || calm.matches || stop) return
       if (!root.current || !canvas.current) return

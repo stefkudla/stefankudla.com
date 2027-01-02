@@ -40,7 +40,7 @@ const PostHeader: React.FC<{
 
   return (
     <header>
-      <h1 className="title max-w-[24ch] px-[var(--gutter)] pb-10 !text-[clamp(2rem,3.9vw,4rem)] min-[900px]:max-w-[62%] lg:pb-14">
+      <h1 className="title max-w-[32ch] px-[var(--gutter)] pb-10 !text-[clamp(2rem,3.9vw,4rem)] lg:pb-14">
         {title}
       </h1>
       <dl className="post-facts">

@@ -1,4 +1,5 @@
 import ContactCard from '@/components/ContactCard'
+import Mailbox from '@/components/Mailbox'
 import PageGraph from '@/components/PageGraph'
 import PageHead from '@/components/PageHead'
 import { pageMetadata } from '@/lib/metadata'
@@ -18,7 +19,7 @@ const WAYS = [
 
 const Contact = () => (
   <>
-    <PageHead title="Contact me">
+    <PageHead title="Contact me" action={<Mailbox />}>
       I&apos;m based in Las Vegas, Nevada. Email is the best way to reach me.
     </PageHead>
     <div className="section">
@@ -29,7 +30,10 @@ const Contact = () => (
         <ul className="section-body rows max-lg:border-t max-lg:border-line lg:grid">
           {WAYS.map(({ name, handle, url }) => (
             <li key={name} className="grid grid-cols-[minmax(0,1fr)]">
-              <a href={url} className="cell !flex flex-col justify-center gap-1">
+              <a
+                href={url}
+                className="cell !flex flex-col justify-center gap-1"
+              >
                 <span className="text-fore-subtle">{name}</span>
                 <span className="heading break-words">{handle}</span>
               </a>

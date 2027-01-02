@@ -4,6 +4,7 @@ import { metadata as about } from '@/app/about/page'
 import { metadata as contact } from '@/app/contact/page'
 import { metadata as notes } from '@/app/notes/page'
 import { metadata as posts } from '@/app/posts/page'
+import { metadata as privacy } from '@/app/privacy/page'
 import { metadata as projects } from '@/app/projects/page'
 import { metadata as services } from '@/app/services/page'
 import { getAllNotes, getAllPosts } from './content'
@@ -11,6 +12,7 @@ import { bodyToMarkdown } from './feed'
 import { noteTitle } from './notes'
 import {
   BIO,
+  GUIDES,
   PERSON,
   PROFILES,
   PROJECTS,
@@ -34,6 +36,7 @@ const PAGES: Metadata[] = [
   notes,
   contact,
   services,
+  privacy,
 ]
 
 const link = (title: string, url: string, note: string) =>
@@ -85,6 +88,8 @@ ${BIO.join('\n\n')}
 ## ${STUDIO.name}
 
 ${STUDIO.story} ${STUDIO.url}
+
+Its developer guides are at ${GUIDES.url}
 
 ## Work history
 

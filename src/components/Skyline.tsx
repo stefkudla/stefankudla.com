@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import type { City, Layout } from '@/scene/skyline'
 import { paintPage } from './desk/paint'
+import { model } from './model'
 
 const SECONDS = 3
 const DeskComputer = dynamic(() => import('./desk/DeskComputer'))
@@ -14,7 +15,8 @@ const TURN = 0.16 // how far a model turns toward the pointer, in radians
 
 const layoutFor = (pathname: string): Layout | null => {
   if (pathname === '/') return null
-  if (pathname.startsWith('/posts/')) return 'post'
+  // A post is for reading.
+  if (pathname.startsWith('/posts/')) return null
   if (pathname === '/posts' || pathname.startsWith('/notes')) return 'posts'
   if (pathname === '/projects') return 'projects'
   if (pathname === '/about') return 'about'
@@ -22,11 +24,14 @@ const layoutFor = (pathname: string): Layout | null => {
   return 'valley'
 }
 
+/** How tall the picture is on a phone. The typewriter's keys need the size. */
+const phonePicture = (layout: Layout) => (layout === 'posts' ? 450 : 310)
+
 /** Fills the space the page's title has, above the first ruled line. */
 const fillTitle = (element: HTMLElement) => {
-  const end =
-    document.querySelector('.page-head')?.getBoundingClientRect().bottom ??
-    document.querySelector('.post-facts')?.getBoundingClientRect().top
+  const end = document
+    .querySelector('.page-head')
+    ?.getBoundingClientRect().bottom
   if (end === undefined) return
   const height = Math.min(640, end + scrollY - element.offsetTop)
   element.style.height = `${height}px`
@@ -35,7 +40,7 @@ const fillTitle = (element: HTMLElement) => {
 /**
  * The city behind the page titles. It lives in the layout, so it's still there
  * when the page changes and rearranges itself for the new one. The homepage
- * has its own scene, so there it waits out of sight.
+ * has its own scene and a post has none, so there it waits out of sight.
  *
  * It's decoration that loads once the page is idle. With reduced motion on, or
  * without a graphics chip, it never appears and the titles stand alone.
@@ -62,6 +67,7 @@ const Skyline: React.FC = () => {
     home: { left: 0, bottom: 0, width: 0 },
   })
   const fit = useRef(() => {})
+  const phone = useRef({ from: 310, to: 310 })
   const [desk, setDesk] = useState<'away' | 'moving' | 'there'>('away')
 
   /** Back on the page, at once. */
@@ -90,7 +96,11 @@ const Skyline: React.FC = () => {
       // The page fades away early on, and comes back last.
       element.style.setProperty('--near', String(Math.min(1, now * 4)))
       const wide = box.width >= 900
-      const picture = wide ? Math.min(560, Math.max(380, box.width * 0.3)) : 310
+      const picture = wide
+        ? Math.min(560, Math.max(380, box.width * 0.3))
+        : phone.current.from +
+          (phone.current.to - phone.current.from) *
+            Math.min(1, move.current * 2)
       const toward = (from: number, to: number) => from + (to - from) * step
       city.current.resize(width, height, Math.min(devicePixelRatio, 2), {
         x: toward(box.left + box.width * (wide ? 0.74 : 0.53), width / 2),
@@ -166,6 +176,9 @@ const Skyline: React.FC = () => {
     city.current.arrange(layout, arrived.current ? undefined : 'valley')
     arrived.current = true
     move.current = 0
+    const sizes = phone.current
+    sizes.from = sizes.to
+    sizes.to = phonePicture(layout)
     let last = 0
     const tick = (now: number) => {
       frame.current = 0
@@ -174,6 +187,7 @@ const Skyline: React.FC = () => {
       move.current = Math.min(1, move.current + step / SECONDS)
       const turn = yaw.current
       turn.now += (turn.aim - turn.now) * (1 - Math.exp(-step * 5))
+      const busy = city.current?.step(step)
       const zoom = near.current
       if (zoom.now !== zoom.aim) {
         const go = step / APPROACH
@@ -184,8 +198,10 @@ const Skyline: React.FC = () => {
         if (zoom.now === 1) setDesk('there')
         if (zoom.now === 0) stay()
         fit.current()
-      } else city.current?.draw(move.current, turn.now * (1 - zoom.now))
+      } else if (sizes.from !== sizes.to && move.current < 1) fit.current()
+      else city.current?.draw(move.current, turn.now * (1 - zoom.now))
       if (
+        busy ||
         move.current < 1 ||
         zoom.now !== zoom.aim ||
         (!zoom.now && Math.abs(turn.aim - turn.now) > 0.001)
@@ -206,10 +222,29 @@ const Skyline: React.FC = () => {
       wake.current()
     }
     wake.current()
+    const touch = (x: number, y: number, act: boolean) => {
+      const box = canvas.current!.getBoundingClientRect()
+      const hit = city.current?.touch(
+        (x - box.left) / box.width,
+        (y - box.top) / box.height,
+        act
+      )
+      if (hit && act) wake.current()
+      return !!hit
+    }
+    model.current = {
+      press: (x, y) => touch(x, y, true),
+      over: (x, y) => touch(x, y, false),
+      type(key) {
+        city.current?.type(key)
+        wake.current()
+      },
+    }
     addEventListener('pointermove', onMove)
     return () => {
       removeEventListener('pointermove', onMove)
       wake.current = () => {}
+      model.current = null
       cancelAnimationFrame(frame.current)
       frame.current = 0
     }
@@ -277,7 +312,7 @@ const Skyline: React.FC = () => {
     } else stay()
   }
   // Leaving the page, by the back button, leaves the desk.
-  useEffect(stay, [stay, pathname])
+  useEffect(() => stay, [stay, pathname])
 
   return (
     <>

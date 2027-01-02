@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createPart, drawMark, type Kit, type Model } from './kit'
+import { createPart, drawMark, during, type Kit, type Model } from './kit'
 
 const W = 4.6
 const WALL = 2.5 // where the round top starts
@@ -26,7 +26,7 @@ const extrude = (shape: THREE.Shape, depth: number, bevel: number) =>
     curveSegments: 40,
   })
 
-/** For Contact: a mailbox with its door open and its flag up. */
+/** For Contact: a mailbox with its door open and its flag up. Press it to shut it. */
 export const createMailbox = (kit: Kit): Model => {
   const root = new THREE.Group()
   const BASE = 5.4
@@ -150,10 +150,16 @@ export const createMailbox = (kit: Kit): Model => {
     envelope(-Math.PI / 2),
     envelope(-Math.PI / 2),
   ]
-  const rest = [
+  // Where each lies with the door open, and where it waits with it shut.
+  const open = [
     { y: 0.35, z: 2.1, tilt: 0.03, turn: 0.05 },
     { y: 0.62, z: 2.9, tilt: 0.1, turn: -0.07 },
     { y: 1.2, z: 4.4, tilt: 0.24, turn: 0.1 },
+  ]
+  const shut = [
+    { y: 0.3, z: 0.6, tilt: 0, turn: 0.03 },
+    { y: 0.48, z: 0.9, tilt: 0.01, turn: -0.04 },
+    { y: 0.68, z: 1.2, tilt: 0.02, turn: 0.05 },
   ]
 
   const top = new THREE.Group()
@@ -163,14 +169,46 @@ export const createMailbox = (kit: Kit): Model => {
   root.add(postGroup, top)
   root.rotation.y = 0.42
 
-  door.rotation.x = 1.72
-  letters.forEach((letter, i) => {
-    const { y, z, tilt, turn } = rest[i]
-    letter.position.set(0, y, z)
-    letter.rotation.set(-tilt, turn, 0)
-  })
+  /** How far open it is, 0 to 1. The door leads and the letters follow. */
+  let amount = 1
+  let aim = 1
+  let jolt = 0 // how long ago the door landed, in seconds left to shake
+  const pose = () => {
+    door.rotation.x = 1.72 * during(amount, 0, 0.62)
+    letters.forEach((letter, i) => {
+      const out = during(amount, 0.34 + i * 0.06, 0.88 + i * 0.06)
+      const at = (name: 'y' | 'z' | 'tilt' | 'turn') =>
+        shut[i][name] + (open[i][name] - shut[i][name]) * out
+      letter.position.set(0, at('y'), at('z'))
+      letter.rotation.set(-at('tilt'), at('turn'), 0)
+    })
+    top.rotation.x = Math.sin(jolt * 38) * jolt * 0.06
+  }
+  pose()
+
+  const toggle = () => {
+    aim = aim ? 0 : 1
+  }
+  const bounds = new THREE.Box3()
+  const spot = new THREE.Vector3()
   return {
     root,
     plot: [4.5, 5.5],
+    touch(line, act) {
+      const hit = line.intersectBox(bounds.setFromObject(top), spot) !== null
+      if (hit && act) toggle()
+      return hit
+    },
+    type: toggle,
+    step(seconds) {
+      if (amount === aim && !jolt) return false
+      const was = amount
+      const go = seconds / 0.95
+      amount = aim ? Math.min(1, amount + go) : Math.max(0, amount - go)
+      if (was && !amount) jolt = 0.4
+      else jolt = Math.max(0, jolt - seconds)
+      pose()
+      return true
+    },
   }
 }

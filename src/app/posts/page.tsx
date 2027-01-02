@@ -1,5 +1,6 @@
 import PageGraph from '@/components/PageGraph'
 import PageHead from '@/components/PageHead'
+import Typewriter from '@/components/Typewriter'
 import PostIndex from '@/components/PostIndex'
 import { pageMetadata } from '@/lib/metadata'
 import { getPostRows } from '@/lib/posts'
@@ -13,7 +14,7 @@ export const metadata = pageMetadata({
 
 const Posts = () => (
   <>
-    <PageHead title="Blog posts">
+    <PageHead title="Blog posts" action={<Typewriter />}>
       Technical articles, guides and blog posts written by Stefan Kudla.
     </PageHead>
     <PostIndex posts={getPostRows()} />
