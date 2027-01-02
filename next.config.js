@@ -2,16 +2,15 @@ module.exports = {
   // Next.js would otherwise write its own notes into AGENTS.md when `next dev` runs.
   agentRules: false,
   experimental: { agentUpgrade: false },
-  images: {
-    remotePatterns: [
+  async redirects() {
+    // Two old addresses that still get visits from inbound links.
+    return [
       {
-        protocol: 'https',
-        hostname: 'imgix.cosmicjs.com',
+        source: '/publications',
+        destination: '/#publications',
+        permanent: true,
       },
-      {
-        protocol: 'https',
-        hostname: 'i.scdn.co',
-      },
-    ],
+      { source: '/tools', destination: '/projects', permanent: true },
+    ]
   },
 }

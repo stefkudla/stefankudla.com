@@ -1,33 +1,18 @@
 import { notFound } from 'next/navigation'
 import MdxBody from '@/components/MdxBody'
 import PostHeader from '@/components/PostHeader'
-import { getAllPosts, getPost, type Post } from '@/lib/content'
+import { getAllPosts, getPost } from '@/lib/content'
 import Author from '@/components/Author'
+import PostNeighbours from '@/components/PostNeighbours'
 import TableOfContents from '@/components/TableOfContents'
-import BlogLayout from '@/components/BlogLayout'
-import SectionWrapper from '@/components/SectionWrapper'
 import { postMetadata } from '@/lib/metadata'
 import Breadcrumbs from '@/components/Breadcrumbs'
-import { SITE_URL, type Crumb } from '@/lib/structured-data'
+import JsonLd from '@/components/JsonLd'
+import { blogPosting, SITE_URL, type Crumb } from '@/lib/structured-data'
 import { resolveImage } from '@/lib/images'
-import { countHeadings, TOC_MIN_HEADINGS } from '@/lib/headings'
+import { getHeadings, readingMinutes, TOC_MIN_HEADINGS } from '@/lib/headings'
 
 type PageProps = { params: Promise<{ slug: string }> }
-
-/**
- * `PostHeader` still takes the Cosmic object shape. T-22 owns the remaining
- * Cosmic surfaces, so the adapter stays until the component itself moves.
- */
-const asCosmicShape = (post: Post) => ({
-  title: post.frontmatter.title,
-  created_at: post.frontmatter.date,
-  metadata: {
-    cover_image: {
-      imgix_url: resolveImage(post.slug, post.frontmatter.cover).src,
-    },
-    category: { title: post.frontmatter.category },
-  },
-})
 
 export async function generateStaticParams() {
   // Drafts render on request but are never prerendered, which is what keeps
@@ -60,12 +45,7 @@ const Post = async ({ params }: PageProps) => {
     notFound()
   }
 
-  // The table of contents is a client component that reads `h2`s out of the
-  // DOM, so it cannot know whether it will be empty until after it mounts.
-  // Deciding here instead keeps the empty panel out of the server HTML and out
-  // of the flex row entirely, so the article closes up rather than sitting
-  // beside a reserved gap.
-  const showToc = countHeadings(post.body) >= TOC_MIN_HEADINGS
+  const headings = getHeadings(post.body)
 
   const crumbs: Crumb[] = [
     { name: 'Home', href: '/' },
@@ -76,24 +56,32 @@ const Post = async ({ params }: PageProps) => {
   ]
 
   return (
-    <BlogLayout>
-      <SectionWrapper as="div" fullWidth>
-        <article className="w-full">
-          <div className="relative w-full flex">
-            {showToc && <TableOfContents />}
-            <div className="container mx-auto max-w-3xl px-4">
-              <Breadcrumbs
-                crumbs={crumbs}
-                pageUrl={`${SITE_URL}/posts/${slug}`}
-              />
-              <PostHeader post={asCosmicShape(post)} />
-              <MdxBody slug={post.slug} body={post.body} />
-              <Author />
-            </div>
-          </div>
-        </article>
-      </SectionWrapper>
-    </BlogLayout>
+    <article className="sheet pt-[calc(var(--header)+2.5rem)]">
+      <div className="px-[var(--gutter)]">
+        <Breadcrumbs crumbs={crumbs} pageUrl={`${SITE_URL}/posts/${slug}`} />
+      </div>
+      <PostHeader
+        frontmatter={post.frontmatter}
+        minutes={readingMinutes(post.body)}
+      />
+      <div className="post-grid">
+        {headings.length >= TOC_MIN_HEADINGS && (
+          <TableOfContents headings={headings} />
+        )}
+        <div className="post-column">
+          <MdxBody slug={post.slug} body={post.body} />
+          <Author />
+        </div>
+      </div>
+      <PostNeighbours slug={slug} />
+      <JsonLd
+        data={blogPosting({
+          slug,
+          frontmatter: post.frontmatter,
+          image: resolveImage(slug, post.frontmatter.cover).src,
+        })}
+      />
+    </article>
   )
 }
 

@@ -84,10 +84,10 @@ const PostVideo: React.FC<{
         preload="metadata"
         controls={motionAllowed === false}
         aria-label={caption}
-        className="h-auto w-full rounded"
+        className="h-auto w-full"
       />
       {caption && !isFilename ? (
-        <figcaption className="mt-2 text-sm text-gray-500 dark:text-dark-gray-500">
+        <figcaption className="mt-2 text-sm text-fore-subtle">
           {caption}
         </figcaption>
       ) : null}

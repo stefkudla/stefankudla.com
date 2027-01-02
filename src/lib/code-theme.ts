@@ -1,10 +1,10 @@
 import type { ThemeRegistrationRaw } from 'shiki'
 
 const tokenColors = [
-  { settings: { background: '#0c0c0e', foreground: '#fcd34d' } },
+  { settings: { background: '#0a0e1b', foreground: '#fcd34d' } },
   {
     scope: ['comment', 'punctuation.definition.comment'],
-    settings: { foreground: '#71717a' },
+    settings: { foreground: '#8b97b0' },
   },
   {
     scope: ['punctuation', 'meta.brace'],
@@ -27,7 +27,7 @@ const tokenColors = [
       'entity.name.tag.css',
       'support.function.builtin',
     ],
-    settings: { foreground: '#1862ff' },
+    settings: { foreground: '#7ba6ff' },
   },
   {
     scope: [
@@ -54,14 +54,7 @@ const tokenColors = [
 ]
 
 /**
- * Shiki's version of the Prism theme in `src/styles/code-theme.css`, so MDX
- * code blocks are indistinguishable from the Cosmic ones that
- * `react-syntax-highlighter` renders while both paths coexist (until T-20).
- *
- * The colours are lifted from that stylesheet one for one. Prism leaves plain
- * identifiers unstyled, so `variable` is deliberately absent here and falls
- * through to the amber foreground; the one visible difference is shell
- * variables, which Prism tints magenta.
+ * The colors of code in posts. Each is at least 4.5:1 on the background.
  *
  * Shiki reads the token list from `settings`, while rehype-pretty-code only
  * recognises an inline theme — rather than a map of named themes — when
@@ -73,7 +66,7 @@ export const codeTheme: ThemeRegistrationRaw & {
   name: 'stefankudla-dark',
   type: 'dark',
   colors: {
-    'editor.background': '#0c0c0e',
+    'editor.background': '#0a0e1b',
     'editor.foreground': '#fcd34d',
   },
   settings: tokenColors,

@@ -1,44 +1,35 @@
-import { ReactNode } from 'react'
-import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
-import tsx from 'react-syntax-highlighter/dist/cjs/languages/prism/tsx'
-import typescript from 'react-syntax-highlighter/dist/cjs/languages/prism/typescript'
-import javascript from 'react-syntax-highlighter/dist/cjs/languages/prism/javascript'
-import markdown from 'react-syntax-highlighter/dist/cjs/languages/prism/markdown'
-import json from 'react-syntax-highlighter/dist/cjs/languages/prism/json'
-import css from 'react-syntax-highlighter/dist/cjs/languages/prism/css'
-import bash from 'react-syntax-highlighter/dist/cjs/languages/prism/bash'
+'use client'
 
-SyntaxHighlighter.registerLanguage('tsx', tsx)
-SyntaxHighlighter.registerLanguage('typescript', typescript)
-SyntaxHighlighter.registerLanguage('javascript', javascript)
-SyntaxHighlighter.registerLanguage('markdown', markdown)
-SyntaxHighlighter.registerLanguage('json', json)
-SyntaxHighlighter.registerLanguage('css', css)
-SyntaxHighlighter.registerLanguage('bash', bash)
+import { useRef, useState } from 'react'
 
-const CodeBlock = ({
-  className,
-  children,
-  ...props
-}: {
-  className?: string
-  children: ReactNode
-  [key: string]: unknown
-}) => {
-  const match = /language-(\w+)/.exec(className || '')
-  return match ? (
-    <SyntaxHighlighter
-      language={match[1]}
-      className={`shadow rounded-md !bg-transparent`}
-      PreTag="div"
-      {...props}
-    >
-      {String(children).replace(/\n$/, '')}
-    </SyntaxHighlighter>
-  ) : (
-    <code className={className} {...props}>
-      {children}
-    </code>
+/** A code block with its language and a button that copies it. */
+const CodeBlock: React.FC<
+  React.ComponentProps<'pre'> & { 'data-language'?: string }
+> = props => {
+  const pre = useRef<HTMLPreElement>(null)
+  const [label, setLabel] = useState('Copy')
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(pre.current?.innerText ?? '')
+      setLabel('Copied')
+    } catch {
+      setLabel('Copy failed')
+    }
+    setTimeout(() => setLabel('Copy'), 2000)
+  }
+
+  return (
+    <>
+      <div className="code-bar">
+        <span className="code-language">{props['data-language']}</span>
+        <button type="button" onClick={copy} aria-live="polite">
+          {label}
+          {label === 'Copy' && <span className="sr-only"> code</span>}
+        </button>
+      </div>
+      <pre {...props} ref={pre} />
+    </>
   )
 }
 

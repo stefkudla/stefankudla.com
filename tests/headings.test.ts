@@ -1,53 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { countHeadings, TOC_MIN_HEADINGS } from '../src/lib/headings'
+import { getHeadings, readingMinutes } from '../src/lib/headings'
 
-describe('countHeadings', () => {
-  it('counts h2s', () => {
-    expect(countHeadings('## One\n\ntext\n\n## Two\n')).toBe(2)
+const texts = (body: string) => getHeadings(body).map(({ text }) => text)
+
+describe('getHeadings', () => {
+  it('lists h2s and h3s in order, with their levels', () => {
+    expect(getHeadings('# One\n\n## Two\n\n### Three\n\n#### Four\n')).toEqual([
+      { id: 'two', text: 'Two', level: 2 },
+      { id: 'three', text: 'Three', level: 3 },
+    ])
   })
 
-  it('returns 0 for a body with no headings', () => {
-    expect(countHeadings('Just prose.\n\nAnd more prose.\n')).toBe(0)
+  it('numbers a repeated heading, as the rendered page does', () => {
+    expect(
+      getHeadings('### Explanation\n\n### Explanation\n').map(({ id }) => id)
+    ).toEqual(['explanation', 'explanation-1'])
+  })
+
+  it('drops inline markdown', () => {
+    expect(
+      getHeadings('## Using `pre` in [React](https://react.dev)\n')
+    ).toEqual([
+      { id: 'using-pre-in-react', text: 'Using pre in React', level: 2 },
+    ])
   })
 
   it('ignores ## inside a fenced code block', () => {
-    const body = [
-      '## Installing the packages',
-      '',
-      '```bash',
-      'pnpm add react-markdown',
-      '## or',
-      'npm install react-markdown',
-      '## or',
-      'yarn add react-markdown',
-      '```',
-      '',
-      '## Next steps',
-    ].join('\n')
-    expect(countHeadings(body)).toBe(2)
+    expect(
+      texts(
+        '## Install\n\n```bash\npnpm add x\n## or\nnpm i x\n```\n\n## Next\n'
+      )
+    ).toEqual(['Install', 'Next'])
   })
 
-  it('does not count h1 or h3', () => {
-    expect(countHeadings('# One\n### Three\n## Two\n')).toBe(1)
-  })
-
-  it('requires a space and some text after the hashes', () => {
-    expect(countHeadings('##NoSpace\n## \n##\n')).toBe(0)
-  })
-
-  it('is not fooled by ## mid-line', () => {
-    expect(countHeadings('see the ## marker inline\n')).toBe(0)
+  it('needs a space and some text after the hashes', () => {
+    expect(texts('##NoSpace\n## \n##\nthe ## marker\n')).toEqual([])
   })
 })
 
-describe('TOC_MIN_HEADINGS', () => {
-  it('hides a one-item table of contents', () => {
-    expect(countHeadings('## Only one\n')).toBeLessThan(TOC_MIN_HEADINGS)
+describe('readingMinutes', () => {
+  it('rounds to whole minutes', () => {
+    expect(readingMinutes('word '.repeat(660))).toBe(3)
   })
 
-  it('shows a two-item one', () => {
-    expect(countHeadings('## One\n## Two\n')).toBeGreaterThanOrEqual(
-      TOC_MIN_HEADINGS
-    )
+  it('is never less than one', () => {
+    expect(readingMinutes('Short.')).toBe(1)
   })
 })

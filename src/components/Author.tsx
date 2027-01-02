@@ -1,33 +1,16 @@
-import Link from 'next/link'
-import SocialIcons from './SocialIcons'
-import OutLinkIcon from './icons/OutlinkIcon'
+import Profiles from './Profiles'
 
-const Author = () => {
-  return (
-    <section className="bg-card-background border-card-border border p-6 md:px-8 md:py-12 my-12 rounded-md shadow-sm dark:border-gray-500">
-      <h3 className="text-2xl font-bold">
-        About <span className="text-accent">Stefan Kudla</span>
-      </h3>
-      <p className="my-4 pr-8">
-        Lead Full Stack Developer at Euronet Worldwide, based in Las Vegas. I
-        build cashless gaming systems by day and write about agentic engineering
-        here. When I&apos;m not creating, you can usually find me brushing my
-        teeth with coffee or looking for the best view atop a mountain.
-      </p>
-      <div className="flex items-center justify-between">
-        <SocialIcons />
-        <Link
-          href="/contact"
-          className="flex items-center gap-x-1 hover:underline"
-        >
-          Contact{' '}
-          <span>
-            <OutLinkIcon />
-          </span>
-        </Link>
-      </div>
-    </section>
-  )
-}
+const Author: React.FC = () => (
+  <section className="mt-16 max-w-[46rem] space-y-4 border-t border-line pt-8">
+    <h2 className="heading">About Stefan Kudla</h2>
+    <p className="copy">
+      Lead Full Stack Developer at Euronet Worldwide, based in Las Vegas. I
+      build digital payments systems by day and write about agentic engineering
+      here. When I&apos;m not creating, you can usually find me brushing my
+      teeth with coffee or looking for the best view atop a mountain.
+    </p>
+    <Profiles />
+  </section>
+)
 
 export default Author

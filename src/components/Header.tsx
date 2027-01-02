@@ -1,60 +1,46 @@
 'use client'
 
-import { User } from 'lucide-react'
-import { routes } from './MenuItems'
-import { FloatingDock, type DockItem } from './ui/floating-dock'
-import BottomTabBar from './BottomTabBar'
-import RecentPostsBadge from './RecentPostsBadge'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { LogoName } from './Logo'
 
-interface HeaderProps {
-  onAboutOpen: () => void
-}
+const ROUTES = [
+  { path: '/projects', label: 'Projects' },
+  { path: '/posts', label: 'Posts' },
+  { path: '/about', label: 'About' },
+  { path: '/contact', label: 'Contact' },
+]
 
-const Header: React.FC<HeaderProps> = ({ onAboutOpen }) => {
-  const navItems: DockItem[] = routes.map((route) => ({
-    title: route.label,
-    icon: (
-      <route.icon className="h-full w-full text-fore-subtle" />
-    ),
-    href: route.path,
-  }))
+const Header: React.FC = () => {
+  const pathname = usePathname()
 
   return (
-    <>
-      {/* Mobile glass top bar */}
-      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-4 py-3 md:hidden border-b border-white/10 bg-back-primary/60 dark:bg-back-secondary/50 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-back-primary/40 dark:supports-[backdrop-filter]:bg-back-secondary/30">
-        <button
-          type="button"
-          onClick={onAboutOpen}
-          className="flex h-10 w-10 items-center justify-center rounded-full ring-1 ring-white/20 dark:ring-white/10 bg-white/10 dark:bg-white/5 transition-transform hover:scale-105 active:scale-95"
-          aria-label="About me"
-        >
-          <User className="h-5 w-5 text-fore-primary" />
-        </button>
-      </header>
-
-      {/* Desktop: avatar button (no glass bar needed) */}
-      <button
-        type="button"
-        onClick={onAboutOpen}
-        className="hidden md:flex fixed top-4 left-4 z-50 h-10 w-10 items-center justify-center rounded-full bg-back-primary dark:bg-back-secondary ring-2 ring-white/20 dark:ring-white/10 shadow-lg transition-transform hover:scale-105 active:scale-95"
-        aria-label="About me"
-      >
-        <User className="h-5 w-5 text-fore-primary" />
-      </button>
-
-      {/* Desktop: Floating Dock at bottom center */}
-      <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 hidden md:block">
-        <FloatingDock
-          items={navItems}
-          desktopClassName=""
-          trailing={<RecentPostsBadge />}
-        />
+    <header className="site-header">
+      <div className="sheet">
+        <Link href="/" className="home-link">
+          <LogoName />
+          <span className="sr-only">Stefan Kudla, home</span>
+        </Link>
+        <nav className="site-nav" aria-label="Main">
+          {ROUTES.map(({ path, label }) => (
+            <Link
+              key={path}
+              href={path}
+              aria-current={
+                pathname === path
+                  ? 'page'
+                  : pathname.startsWith(`${path}/`)
+                  ? 'true'
+                  : undefined
+              }
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
-
-      {/* Mobile: Native app-style bottom tab bar */}
-      <BottomTabBar />
-    </>
+    </header>
   )
 }
+
 export default Header

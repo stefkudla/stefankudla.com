@@ -2,7 +2,7 @@
 
 module.exports = {
   content: [
-    './src/pages/**/*.{js,ts,jsx,tsx}',
+    './src/app/**/*.{js,ts,jsx,tsx}',
     './src/components/**/*.{js,ts,jsx,tsx}',
     './src/sections/**/*.{js,ts,jsx,tsx}',
   ],
@@ -235,9 +235,9 @@ module.exports = {
       },
     },
     fontFamily: {
-      sans: ['var(--font-nunito-sans)', 'sans-serif'],
-      oswald: ['var(--font-oswald)'],
-      mono: ['var(--font-mono)'],
+      sans: ['var(--font-archivo)', 'sans-serif'],
+      oswald: ['var(--font-archivo)', 'sans-serif'],
+      mono: ['var(--font-plex-mono)', 'monospace'],
     },
     fontSize: {
       '2xs': ['0.75rem', { lineHeight: '1.25rem' }],
@@ -259,7 +259,8 @@ module.exports = {
       colors: {
         'off-white': '#f5ebe0',
         accent: 'var(--color-accent)',
-        'accent-lighter': 'var(--color-accent-lighter)',
+        'accent-text': 'var(--color-accent-text)',
+        line: 'var(--color-line)',
         fore: {
           primary: 'var(--color-fore-primary)',
           secondary: 'var(--color-fore-secondary)',

@@ -1,88 +1,108 @@
 'use client'
 
-import { useState, useEffect, useRef, SetStateAction, Dispatch } from 'react'
-import { useIntersectionObserver } from '@/utils/TableOfContents'
-import cn from 'classnames'
-import useScrollCounter from '@/hooks/useScrollCounter'
+import { useEffect, useRef, useState } from 'react'
+import type { PostHeading } from '@/lib/headings'
 
-interface Section {
-  topic: string
-  heading: string
-  isActive: boolean
-}
-
-type SetActiveId = Dispatch<SetStateAction<unknown>>
-
-type TableofContentsProps = {
-  wrapperClassNames?: string
-}
-
-const TableOfContents = ({ wrapperClassNames }: TableofContentsProps) => {
-  const [sections, setSections] = useState<Section[]>([])
-  const [activeId, setActiveId] = useState()
-  const refs = useRef<{ [index: number]: HTMLLIElement }>({})
-  useScrollCounter(2)
-
-  useIntersectionObserver(setActiveId as SetActiveId)
+/**
+ * The post's sections, with the one being read marked and a line under each
+ * that fills as it is read. A column beside the post on a wide screen, and a
+ * bar under the header that opens on a narrow one.
+ */
+const TableOfContents: React.FC<{ headings: PostHeading[] }> = ({
+  headings,
+}) => {
+  const [active, setActive] = useState(-1)
+  const root = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
-    const els: HTMLElement[] = Array.from(document.querySelectorAll('h2'))
-    const allSections =
-      els?.map((el: HTMLElement, index: number) => {
-        return {
-          topic: el?.getAttribute('id')!,
-          heading: el?.innerText,
-          isActive: index === 0,
-        }
-      }) || []
-    setSections(allSections)
-  }, [])
+    const body = document.querySelector<HTMLElement>('.prose-body')
+    if (!body || !root.current) return
+    const targets = headings.map(({ id }) => document.getElementById(id))
+    const lists = [...root.current.querySelectorAll('ul')]
+    let frame = 0
+
+    const measure = () => {
+      frame = 0
+      const line = innerHeight * 0.35
+      const { top, bottom } = body.getBoundingClientRect()
+      const tops = targets.map(
+        target => target?.getBoundingClientRect().top ?? bottom
+      )
+      const share = (from: number, to: number) =>
+        Math.min(1, Math.max(0, (line - from) / Math.max(1, to - from)))
+
+      tops.forEach((from, index) => {
+        const read = share(from, tops[index + 1] ?? bottom).toFixed(3)
+        for (const list of lists)
+          (list.children[index] as HTMLElement).style.setProperty(
+            '--read',
+            read
+          )
+      })
+      root.current?.style.setProperty('--post', share(top, bottom).toFixed(3))
+      setActive(tops.filter(from => from < line).length - 1)
+    }
+    const queue = () => {
+      frame ||= requestAnimationFrame(measure)
+    }
+    const close = (event: Event) => {
+      if (!bar.current?.open) return
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== 'Escape') return
+        bar.current.querySelector('summary')?.focus()
+      } else if (bar.current.contains(event.target as Node)) return
+      bar.current.open = false
+    }
+
+    queue()
+    addEventListener('scroll', queue, { passive: true })
+    addEventListener('resize', queue)
+    addEventListener('keydown', close)
+    addEventListener('pointerdown', close)
+    return () => {
+      cancelAnimationFrame(frame)
+      removeEventListener('scroll', queue)
+      removeEventListener('resize', queue)
+      removeEventListener('keydown', close)
+      removeEventListener('pointerdown', close)
+    }
+  }, [headings])
+
+  const list = (
+    <ul>
+      {headings.map(({ id, text, level }, index) => (
+        <li key={id} data-level={level}>
+          <a
+            href={`#${id}`}
+            aria-current={index === active ? 'location' : undefined}
+            onClick={() => bar.current && (bar.current.open = false)}
+          >
+            {text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
-    <div
-      className={cn(
-        'xl:absolute xl:h-full z-10 hidden lg:block pl-2',
-        wrapperClassNames
-      )}
-    >
-      <nav
-        aria-label="Table of contents"
-        className="lg:h-screen max-w-full lg:sticky lg:top-12 text-sm z-20 text-gray-500 dark:text-dark-gray-500 px-0 lg:w-[260px]"
-      >
-        <span className="hidden lg:block text-xs py-1 px-2  uppercase font-bold text-card-border mb-0 font-oswald">
-          Table of contents
-        </span>
-        <ul className="flex lg:flex-col items-center lg:items-start w-full max-w-xl mx-auto gap-x-4 lg:gap-x-0 py-2 lg:py-4 whitespace-nowrap lg:whitespace-normal bg-back-subtle rounded-lg px-1">
-          {sections
-            .filter(section => section.topic !== null)
-            ?.map((section: Section, index: number) => {
-              const getRef = (element: HTMLLIElement) => {
-                refs.current[index] = element
-              }
-
-              return (
-                <li
-                  key={section.topic + index}
-                  ref={getRef}
-                  className={cn(
-                    '-full',
-                    activeId === section.topic
-                      ? 'text-fore-primary font-bold'
-                      : ''
-                  )}
-                >
-                  <a
-                    href={`#${section.topic}`}
-                    className={cn(
-                      'py-2 px-3 hover:text-fore-primary cursor-pointer w-full block transition-transform'
-                    )}
-                  >
-                    {section.heading}
-                  </a>
-                </li>
-              )
-            })}
-        </ul>
+    <div ref={root} className="toc">
+      <nav aria-label="On this page" className="toc-bar">
+        <details ref={bar}>
+          <summary>
+            <span className="truncate">
+              {headings[active]?.text ?? 'On this page'}
+            </span>
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+              <path d="M1 3.5 6 8.5 11 3.5" fill="none" stroke="currentColor" />
+            </svg>
+          </summary>
+          {list}
+        </details>
+      </nav>
+      <nav aria-labelledby="toc-title" className="toc-column">
+        <h2 id="toc-title">On this page</h2>
+        {list}
       </nav>
     </div>
   )

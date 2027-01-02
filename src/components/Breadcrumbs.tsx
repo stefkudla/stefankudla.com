@@ -15,8 +15,8 @@ const Breadcrumbs: React.FC<{ crumbs: Crumb[]; pageUrl: string }> = ({
   pageUrl,
 }) => (
   <>
-    <nav aria-label="Breadcrumb" className="mb-6">
-      <ol className="flex min-w-0 flex-nowrap items-center overflow-hidden font-oswald text-card-border uppercase font-semibold text-xs md:text-sm">
+    <nav aria-label="Breadcrumb" className="mb-6 min-[900px]:max-w-[62%]">
+      <ol className="flex min-w-0 flex-nowrap items-center overflow-hidden text-fore-subtle">
         {crumbs.map((crumb, index) => (
           <li
             key={crumb.name}
@@ -30,12 +30,12 @@ const Breadcrumbs: React.FC<{ crumbs: Crumb[]; pageUrl: string }> = ({
             {crumb.href ? (
               <Link
                 href={crumb.href}
-                className="hover:text-accent transition-colors"
+                className="text-link inline-flex min-h-[1.5rem] items-center"
               >
                 {crumb.name}
               </Link>
             ) : (
-              <span aria-current="page" className="truncate text-fore-subtle">
+              <span aria-current="page" className="truncate">
                 {crumb.name}
               </span>
             )}

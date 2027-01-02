@@ -1,11 +1,7 @@
 import cn from 'classnames'
 import HashIcon from '@/components/icons/HashIcon'
 
-/**
- * An `h2` with the hover-revealed `#` anchor. Shared so Cosmic markdown
- * (`PostBody`) and repo-local MDX (`MdxBody`) render byte-identical headings
- * while both paths coexist.
- */
+/** An `h2` with the hover-revealed `#` anchor. */
 const PostHeading: React.FC<{ id: string; children: React.ReactNode }> = ({
   id,
   children,
@@ -17,6 +13,7 @@ const PostHeading: React.FC<{ id: string; children: React.ReactNode }> = ({
         'ml-2 opacity-0 group-hover:opacity-50 inline-block align-middle mb-1'
       )}
       href={`#${id}`}
+      aria-label="Link to this section"
     >
       <HashIcon />
     </a>
